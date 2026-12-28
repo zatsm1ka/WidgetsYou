@@ -6,7 +6,8 @@ $A install -r "$1" || exit 1
 $A logcat -c
 finish() {
   $A logcat -d > log.txt
-  grep -E "FATAL|AndroidRuntime|AppWidget.*$P|RemoteViews.*(rror|xception)" log.txt | tail -40
+  grep -A14 "FATAL EXCEPTION" log.txt | head -60
+  grep -E "RemoteViews.*(rror|xception)|Caused by" log.txt | head -20
   if grep -q "FATAL EXCEPTION" log.txt; then echo "::error::Приложение упало"; exit 1; fi
   exit "$1"
 }

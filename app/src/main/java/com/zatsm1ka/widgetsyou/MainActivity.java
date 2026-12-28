@@ -358,8 +358,10 @@ public class MainActivity extends Activity {
                 self[0] = true;
                 hex.setText(hex(color));
                 self[0] = false;
-                if (done) changed();
-                else drawPreview();
+                drawPreview();
+                // Not right away: the touch is still being delivered to the view that the new page replaces.
+                handler.removeCallbacks(rebuild);
+                if (done) handler.post(rebuild);
             }
         });
         c.addView(picker, Ui.gap(ui.px(12)));
@@ -393,6 +395,13 @@ public class MainActivity extends Activity {
     private final Runnable late = new Runnable() {
         @Override
         public void run() { Widgets.updateAll(MainActivity.this); }
+    };
+
+    private final Runnable rebuild = new Runnable() {
+        @Override
+        public void run() {
+            if (!isFinishing()) changed();
+        }
     };
 
     private static String hex(int color) { return String.format(Locale.US, "#%06X", color & 0xFFFFFF); }
