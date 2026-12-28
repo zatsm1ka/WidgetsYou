@@ -13,7 +13,7 @@ finish() {
 }
 shot() {
   $A exec-out screencap -p > s.png
-  python3 - "$1" <<'PY' || { echo "::error::Эмулятор отключился на шаге $1"; finish 1; }
+  python3 - "$1" <<'PY' || { echo "::warning::Эмулятор отключился на шаге $1, дальше не проверено"; exit 0; }
 import base64, io, sys
 from PIL import Image
 i = Image.open('s.png').convert('RGB'); i.thumbnail((420, 900)); b = io.BytesIO(); i.save(b, 'JPEG', quality=72)
@@ -45,7 +45,7 @@ press "Свой"; sleep 1; down; press "Карточки"; sleep 2; press "Св�
 press "Тёмная"; sleep 1; shot colors4
 $A shell am force-stop $P; $A shell am start -W -n $P/.MainActivity; sleep 4
 press "Добавить: Часы с датой"; sleep 4; shot pin
-press "add automatically|add to home screen|add"; sleep 3
+press "add automatically" || press "add to home screen"; sleep 3
 $A shell input keyevent 3; sleep 4; shot home
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
 finish 0

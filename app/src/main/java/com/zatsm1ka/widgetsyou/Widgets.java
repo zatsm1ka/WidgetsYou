@@ -147,8 +147,8 @@ final class Widgets {
             case Kind.TOGGLES: toggles(c, v); break;
             case Kind.PLAYER: {
                 // The touch areas lie exactly on the drawn buttons, see Art.player
-                float dw = w / s, dh = h / s, r = Math.min(150, dh / 2 - 40), left = 80 + 2 * r;
-                v.setViewPadding(R.id.area, Math.round(left * s), Math.round((dh / 2 + 34) * s), Math.round(34 * s), Math.round(Math.max(0, dh / 2 - 158) * s));
+                float[] r = Art.playerButtons(w / s, h / s);
+                v.setViewPadding(R.id.area, Math.round(r[0] * s), Math.round(r[1] * s), Math.round(w - r[2] * s), Math.round(Math.max(0, h - r[3] * s)));
                 v.setOnClickPendingIntent(R.id.a1, Actions.intent(c, Actions.PREV, kind, id));
                 v.setOnClickPendingIntent(R.id.a2, Actions.intent(c, Actions.PLAY, kind, id));
                 v.setOnClickPendingIntent(R.id.a3, Actions.intent(c, Actions.NEXT, kind, id));

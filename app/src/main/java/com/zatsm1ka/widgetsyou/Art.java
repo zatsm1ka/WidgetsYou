@@ -184,13 +184,15 @@ final class Art {
 
     private void bar(int alpha, String icon, String name, String value, int percent, int chip, int onChip) {
         card(p.card, alpha);
-        float y = h / 2;
-        circle(72, y - 28, 42, chip);
-        icon(icon, 48, y - 52, 48, onChip);
-        text(name, 132, y - 48, 36, p.text, BOLD, -1, w - 160);
-        text(value, 132, y - 8, 29, p.text2, MEDIUM, -1, w - 160);
-        round(32, y + 38, w - 64, 26, 13, p.second);
-        round(32, y + 38, Math.max(26, (w - 64) * Math.min(100, percent) / 100f), 26, 13, percent >= 90 ? LOW(p) : p.primary);
+        // In a taller cell everything grows with it instead of leaving empty space around.
+        float k = Math.max(1, Math.min(1.3f, h / 215)), y = h / 2, r = 42 * k, x = 30 + 2 * r + 18;
+        circle(30 + r, y - 28 * k, r, chip);
+        icon(icon, 30 + r - 24 * k, y - 52 * k, 48 * k, onChip);
+        text(name, x, y - 48 * k, 36 * k, p.text, BOLD, -1, w - x - 22);
+        text(value, x, y - 8 * k, 29 * k, p.text2, MEDIUM, -1, w - x - 22);
+        float bh = 26 * k;
+        round(32, y + 38 * k, w - 64, bh, bh / 2, p.second);
+        round(32, y + 38 * k, Math.max(bh, (w - 64) * Math.min(100, percent) / 100f), bh, bh / 2, percent >= 90 ? LOW(p) : p.primary);
     }
 
     private void toggles(int alpha) {
@@ -208,21 +210,21 @@ final class Art {
     // --- Weather
 
     private void weather(int alpha) {
-        card(p.primaryC, alpha);
+        card(p.card, alpha);
         float r = Math.min(84, h / 2 - 16), x = 28 + r, y = h / 2;
         cookie(x, y, r, 10, .09f, 0, p.primary);
         icon(sky(d.code, d.night), x - 44, y - 44, 88, p.onPrimary);
         float left = x + r + 28;
         if (!d.hasWeather) {
-            text(d.city.length() == 0 ? "Выбери город" : d.city, left, y - 24, 44, p.onPrimaryC, BOLD, -1, w - left - 36);
-            text(d.weatherNote, left, y + 32, 33, fade(p.onPrimaryC, 205), MEDIUM, -1, w - left - 36);
+            text(d.city.length() == 0 ? "Выбери город" : d.city, left, y - 24, 44, p.text, BOLD, -1, w - left - 36);
+            text(d.weatherNote, left, y + 32, 33, p.text2, MEDIUM, -1, w - left - 36);
             return;
         }
-        float tw = text(degree(d.temp), left, y, 124, p.onPrimaryC, BOLD, -1, w * .34f);
+        float tw = text(degree(d.temp), left, y, 124, p.text, BOLD, -1, w * .34f);
         float room = w - left - tw - 70;
-        text(sky(d.code), w - 40, y - 26, 42, p.onPrimaryC, BOLD, 1, room);
+        text(sky(d.code), w - 40, y - 26, 42, p.text, BOLD, 1, room);
         String range = d.min.length > 0 ? degree(d.min[0]) + " / " + degree(d.max[0]) : "";
-        text(d.city + " · " + range, w - 40, y + 28, 33, fade(p.onPrimaryC, 215), MEDIUM, 1, room);
+        text(d.city + " · " + range, w - 40, y + 28, 33, p.text2, MEDIUM, 1, room);
     }
 
     private void forecast(int alpha) {
@@ -272,9 +274,22 @@ final class Art {
 
     // --- Every day
 
+    /**
+     * Where the player buttons are: left, top, right, bottom. The touch areas of the widget use the same numbers.
+     * A tall widget has them in a full-width row under the cover, a low one next to it.
+     */
+    static float[] playerButtons(float w, float h) {
+        if (h >= 520) return new float[]{40, h - 40 - 150, w - 40, h - 40};
+        float r = Math.min(150, h / 2 - 40), left = 80 + 2 * r;
+        return new float[]{left, h / 2 + 40, w - 40, h / 2 + 152};
+    }
+
     private void player(int alpha) {
         card(p.card, alpha);
-        float r = Math.min(150, h / 2 - 40), x = 40 + r, y = h / 2;
+        boolean tall = h >= 520;
+        float[] b = playerButtons(w, h);
+        float r = tall ? Math.min(165, (b[1] - 40 - 74) / 2) : Math.min(150, h / 2 - 40);
+        float x = 40 + r, y = tall ? 40 + r : h / 2;
         Path shape = cookiePath(x, y, r, 9, .06f, 0);
         if (d.cover != null) {
             picture(d.cover, shape, x - r, y - r, 2 * r, 2 * r);
@@ -284,18 +299,19 @@ final class Art {
             icon(Icons.MUSIC, x - 62, y - 62, 124, p.onPrimaryC);
         }
         float left = x + r + 40, room = w - left - 40;
-        text(d.title, left, y - 112, 48, p.text, BOLD, -1, room);
-        text(d.artist, left, y - 54, 34, p.text2, MEDIUM, -1, room);
-        round(left, y - 8, room, 14, 7, p.second);
-        if (d.progress > 0) round(left, y - 8, Math.max(14, room * Math.min(1, d.progress)), 14, 7, p.primary);
+        text(d.title, left, tall ? y - 32 : y - 112, tall ? 58 : 48, p.text, BOLD, -1, room);
+        text(d.artist, left, tall ? y + 40 : y - 54, tall ? 42 : 34, p.text2, MEDIUM, -1, room);
+        float line = tall ? 18 : 14, ly = tall ? b[1] - 50 : y - 8, lw = b[2] - b[0];
+        round(b[0], ly, lw, line, line / 2, p.second);
+        if (d.progress > 0) round(b[0], ly, Math.max(line, lw * Math.min(1, d.progress)), line, line / 2, p.primary);
         // 3 : 5 : 3, the same weights as the touch areas in w_player.xml
-        float gap = 12, u = (room - 2 * gap) / 11, by = y + 40, bh = 112;
+        float gap = tall ? 16 : 12, u = (lw - 2 * gap) / 11, bh = b[3] - b[1], z = tall ? 80 : 62;
         String[] icons = {Icons.PREV, d.playing ? Icons.PAUSE : Icons.PLAY, Icons.NEXT};
-        float bx = left;
+        float bx = b[0];
         for (int i = 0; i < 3; i++) {
             float bw = u * (i == 1 ? 5 : 3);
-            round(bx, by, bw, bh, i == 1 && d.playing ? 38 : bh / 2, i == 1 ? p.primary : p.second);
-            icon(icons[i], bx + bw / 2 - 31, by + bh / 2 - 31, 62, i == 1 ? p.onPrimary : p.onSecond);
+            round(bx, b[1], bw, bh, i == 1 && d.playing ? bh / 3 : bh / 2, i == 1 ? p.primary : p.second);
+            icon(icons[i], bx + bw / 2 - z / 2, b[1] + bh / 2 - z / 2, z, i == 1 ? p.onPrimary : p.onSecond);
             bx += bw + gap;
         }
     }
