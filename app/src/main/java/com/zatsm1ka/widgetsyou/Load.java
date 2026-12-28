@@ -36,7 +36,7 @@ final class Load {
         Data d = new Data();
         SharedPreferences p = Look.prefs(c);
         switch (kind) {
-            case Kind.DATE: case Kind.MONTH: case Kind.YEAR: calendar(d); break;
+            case Kind.CLOCK_DATE: case Kind.DATE: case Kind.MONTH: case Kind.YEAR: calendar(d); break;
             case Kind.COUNTDOWN: countdown(d, p, id); break;
             case Kind.RING: case Kind.WAVE: battery(c, d); break;
             case Kind.STORAGE: storage(d); break;
@@ -100,6 +100,8 @@ final class Load {
         String[] names = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
         d.monthName = names[d.month];
         d.weekday = weekday(k);
+        String[] full = {"Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"};
+        d.weekdayName = full[k.get(Calendar.DAY_OF_WEEK) - 1];
         d.monthOf = format("d MMMM", k.getTime()).replaceAll("^\\d+ ", "");
         k.set(Calendar.DAY_OF_MONTH, 1);
         d.firstColumn = (k.get(Calendar.DAY_OF_WEEK) + 5) % 7;

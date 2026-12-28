@@ -5,7 +5,7 @@ import android.graphics.Bitmap;
 /** Everything a picture of a widget depends on besides the colors and the size. */
 final class Data {
     int day = 1, month, year = 2026, dayOfYear = 1, daysInYear = 365, daysInMonth = 31, firstColumn;
-    String monthName = "", weekday = "", monthOf = "";
+    String monthName = "", weekday = "", weekdayName = "", monthOf = "";
     String[] weekdays = {"П", "В", "С", "Ч", "П", "С", "В"};
     int battery = 50;
     boolean charging;

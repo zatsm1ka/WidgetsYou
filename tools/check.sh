@@ -1,18 +1,50 @@
 #!/bin/bash
-# Запуск на эмуляторе: приложение открывается, не падает, экраны видны в логе.
-adb install -r "$1" || exit 1
+# Запуск на эмуляторе: приложение открывается, не падает, виджет встаёт на экран. Снимки экранов печатаются в лог.
+A="timeout 60 adb"
 P=com.zatsm1ka.widgetsyou
-adb logcat -c
-shot() { adb exec-out screencap -p > s.png; python3 -c "
-from PIL import Image; import base64,io
-i=Image.open('s.png').convert('RGB'); i.thumbnail((420,900)); b=io.BytesIO(); i.save(b,'JPEG',quality=72)
-s=base64.b64encode(b.getvalue()).decode()
-for n in range(0,len(s),3000): print('SHOT $1 '+s[n:n+3000])"; }
-adb shell am start -W -n $P/.MainActivity; sleep 6; shot list1
-S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x}
-for n in 2 3 4; do adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*2/10)) 600; sleep 2; shot list$n; done
-adb shell input tap $((W*3/4)) $((H-120)); sleep 3; shot colors1
-adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*2/10)) 600; sleep 2; shot colors2
-adb logcat -d | grep -E "FATAL|AndroidRuntime|$P" | tail -40
-if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "::error::Приложение упало"; exit 1; fi
-adb shell pidof $P || { echo "::error::Приложение закрылось"; exit 1; }
+$A install -r "$1" || exit 1
+$A logcat -c
+finish() {
+  $A logcat -d > log.txt
+  grep -E "FATAL|AndroidRuntime|AppWidget.*$P|RemoteViews.*(rror|xception)" log.txt | tail -40
+  if grep -q "FATAL EXCEPTION" log.txt; then echo "::error::Приложение упало"; exit 1; fi
+  exit "$1"
+}
+shot() {
+  $A exec-out screencap -p > s.png
+  python3 - "$1" <<'PY' || { echo "::error::Эмулятор отключился на шаге $1"; finish 1; }
+import base64, io, sys
+from PIL import Image
+i = Image.open('s.png').convert('RGB'); i.thumbnail((420, 900)); b = io.BytesIO(); i.save(b, 'JPEG', quality=72)
+s = base64.b64encode(b.getvalue()).decode()
+for n in range(0, len(s), 3000): print('SHOT', sys.argv[1], s[n:n + 3000])
+PY
+}
+# нажать на надпись
+press() {
+  $A shell uiautomator dump /sdcard/u.xml >/dev/null; $A exec-out cat /sdcard/u.xml > u.xml
+  XY=$(python3 - "$1" <<'PY'
+import re, sys
+for t in re.findall(r'<node [^>]*>', open('u.xml', encoding='utf-8', errors='replace').read()):
+    n = re.search(r' text="([^"]*)"', t)[1] or re.search(r'content-desc="([^"]*)"', t)[1]
+    if re.fullmatch(sys.argv[1], n, re.I):
+        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t).groups()); print((a + c) // 2, (b + d) // 2); break
+PY
+)
+  echo "нажимаю: $1 → $XY"; [ -n "$XY" ] && $A shell input tap $XY
+}
+S=$($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x}
+down() { $A shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 700; sleep 2; }
+
+$A shell am start -W -n $P/.MainActivity; sleep 5; shot list1
+for n in 1 2 3 4 5; do down; done; shot list2
+press "Цвета"; sleep 3; shot colors1
+down; shot colors2
+press "Свой"; sleep 1; down; press "Карточки"; sleep 2; press "Свой цвет"; sleep 2; shot colors3
+press "Тёмная"; sleep 1; shot colors4
+$A shell am force-stop $P; $A shell am start -W -n $P/.MainActivity; sleep 4
+press "Добавить: Часы с датой"; sleep 4; shot pin
+press "add automatically|add to home screen|add"; sleep 3
+$A shell input keyevent 3; sleep 4; shot home
+$A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
+finish 0

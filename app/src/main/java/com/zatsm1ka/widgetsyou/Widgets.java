@@ -77,7 +77,7 @@ final class Widgets {
         } else {
             update(c, Kind.RING, Kind.WAVE, Kind.STORAGE, Kind.RAM, Kind.TOGGLES);
             if (p.getInt("lastDay", 0) != today()) {
-                update(c, Kind.DATE, Kind.MONTH, Kind.COUNTDOWN, Kind.YEAR, Kind.WEATHER, Kind.FORECAST);
+                update(c, Kind.CLOCK_DATE, Kind.DATE, Kind.MONTH, Kind.COUNTDOWN, Kind.YEAR, Kind.WEATHER, Kind.FORECAST);
                 remember(c);
             }
         }
@@ -137,7 +137,7 @@ final class Widgets {
         switch (kind) {
             case Kind.DIGITAL: digital(v, p, s); break;
             case Kind.COOKIE: hands(v, p); break;
-            case Kind.CLOCK_DATE: clockDate(v, p, s); break;
+            case Kind.CLOCK_DATE: clockDate(c, v, p, s, id); break;
             case Kind.WORLD: world(c, v, p, s, id); break;
             case Kind.TODO:
                 v.setViewPadding(R.id.area, 0, Math.round(14 * s), 0, Math.round(14 * s));
@@ -225,13 +225,15 @@ final class Widgets {
         size(v, R.id.clock, 178 * s);
     }
 
-    private static void clockDate(RemoteViews v, Pal p, float s) {
+    private static void clockDate(Context c, RemoteViews v, Pal p, float s, int id) {
         v.setViewPadding(R.id.area, Math.round(44 * s), 0, Math.round(44 * s), 0);
         format(v, R.id.clock, "h:mm", "HH:mm");
         v.setTextColor(R.id.clock, p.primary);
         size(v, R.id.clock, 124 * s);
-        CharSequence date = paint("EEEE\nd MMMM", 4, new ForegroundColorSpan(p.text), new RelativeSizeSpan(1.16f), new StyleSpan(Typeface.BOLD));
-        format(v, R.id.date, date, date);
+        // Plain text, not a clock: a clock would name the day in the language of the phone, unlike the other widgets.
+        Data d = Load.data(c, Kind.CLOCK_DATE, id);
+        CharSequence date = paint(d.weekdayName + "\n" + d.day + " " + d.monthOf, d.weekdayName.length(), new ForegroundColorSpan(p.text), new RelativeSizeSpan(1.16f), new StyleSpan(Typeface.BOLD));
+        v.setTextViewText(R.id.date, date);
         v.setTextColor(R.id.date, p.text2);
         size(v, R.id.date, 36 * s);
     }
