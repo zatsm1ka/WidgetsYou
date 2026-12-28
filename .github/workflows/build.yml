@@ -1,0 +1,96 @@
+name: Build WidgetsYou
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Опубликовать как релиз на GitHub'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Use own signing key
+        env:
+          SIGN_KEYSTORE: ${{ secrets.SIGN_KEYSTORE }}
+          SIGN_PASSWORD: ${{ secrets.SIGN_PASSWORD }}
+        run: python3 tools/signing.py
+      - name: Build APK
+        env:
+          SIGN_PASSWORD: ${{ secrets.SIGN_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Name the APK, show signature and checksum
+        run: |
+          V=$(grep -oE "versionName '[^']+" app/build.gradle | cut -d"'" -f2)
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/WidgetsYou-$V.apk" && cd out
+          sha256sum "WidgetsYou-$V.apk" | tee "WidgetsYou-$V.apk.sha256"
+          $BT/apksigner verify --print-certs "WidgetsYou-$V.apk" | grep "SHA-256"
+          $BT/aapt2 dump badging "WidgetsYou-$V.apk" | grep -E "^package|sdkVersion"
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WidgetsYou-apk
+          path: out/*
+
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WidgetsYou-apk
+          path: out
+      - run: |
+          python3 -m pip install --break-system-packages -q Pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          disable-animations: true
+          script: bash tools/check.sh out/WidgetsYou-*.apk
+
+  release:
+    if: ${{ inputs.release }}
+    needs: [build, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WidgetsYou-apk
+          path: out
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGN_KEYSTORE: ${{ secrets.SIGN_KEYSTORE }}
+        run: |
+          if [ -z "$SIGN_KEYSTORE" ]; then echo "::error::Релиз без своего ключа подписи запрещён"; exit 1; fi
+          V=$(ls out/*.apk | grep -oE "[0-9]+\.[0-9]+\.[0-9]+" | head -1)
+          { cat NOTES.md; echo; echo "SHA-256:"; echo '```'; cat out/*.sha256; echo '```'; } > notes.txt
+          gh release create "v$V" out/* --target "$GITHUB_SHA" --title "WidgetsYou $V" --notes-file notes.txt

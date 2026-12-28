@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+def keystore = System.getenv('SIGN_FILE')
+
+android {
+    namespace 'com.zatsm1ka.widgetsyou'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.zatsm1ka.widgetsyou'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        own {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('SIGN_PASSWORD')
+                keyAlias 'telegyoulite'
+                keyPassword System.getenv('SIGN_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig keystore ? signingConfigs.own : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { checkReleaseBuilds false }
+    dependenciesInfo { includeInApk false }
+}
