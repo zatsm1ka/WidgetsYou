@@ -55,5 +55,10 @@ press "Add: Counter"; sleep 4; press "add automatically" || press "add to home s
 $A shell am start -W -n $P/.MainActivity; sleep 3; down; down
 press "Add: Sunrise and sunset"; sleep 4; press "add automatically" || press "add to home screen"; sleep 3
 $A shell input keyevent 3; sleep 4; shot home
+# Без фона: три виджета на экране теряют карточку
+$A shell am start -W -n $P/.MainActivity; sleep 3; press "Colors"; sleep 3
+for n in 1 2 3 4 5 6 7; do down; press "Counter" && break; done; sleep 1
+press "Clock with date"; sleep 1; press "Sunrise and sunset"; sleep 2; shot bare_settings
+$A shell input keyevent 3; sleep 4; shot home_bare
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
 finish 0
