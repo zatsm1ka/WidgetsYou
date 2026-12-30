@@ -37,6 +37,17 @@ PY
 S=$($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x}
 down() { $A shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 700; sleep 2; }
 
+# цвета системы: палитра телефона меняется, приложение и виджет меняются вместе с ней
+if [ "$($A shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then
+  # сначала виджет на экран, потом смена палитры
+  $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; press "Добавить: Часы с датой"; sleep 4; press "add automatically" || press "add to home screen"; sleep 3; $A shell am force-stop $P;
+  $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; press "Цвета"; sleep 2; press "Как в системе"; sleep 2
+  for C in 00A040 E02020; do
+    $A shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"$C\",\"android.theme.customization.accent_color\":\"$C\",\"android.theme.customization.color_source\":\"preset\"}'"
+    sleep 12; echo "палитра $C: $($A shell cmd overlay lookup android android:color/system_accent1_600)"
+    $A shell input keyevent 3; sleep 3; shot "h$C"; $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; shot "a$C"
+  done
+fi
 $A shell am start -W -n $P/.MainActivity; sleep 5; shot list1
 for n in 1 2 3 4 5; do down; done; shot list2
 press "Цвета"; sleep 3; shot colors1
@@ -48,14 +59,4 @@ press "Добавить: Часы с датой"; sleep 4; shot pin
 press "add automatically" || press "add to home screen"; sleep 3
 $A shell input keyevent 3; sleep 4; shot home
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
-# цвета системы: палитра телефона меняется, приложение и виджет меняются вместе с ней
-if [ "$($A shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then
-  $A shell am force-stop $P;
-  $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; press "Цвета"; sleep 2; press "Система"; sleep 2; press "Как в системе"; sleep 2
-  for C in 00A040 E02020; do
-    $A shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"$C\",\"android.theme.customization.accent_color\":\"$C\",\"android.theme.customization.color_source\":\"preset\"}'"
-    sleep 12; echo "палитра $C: $($A shell cmd overlay lookup android android:color/system_accent1_600)"
-    $A shell input keyevent 3; sleep 3; shot "h$C"; $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; shot "a$C"
-  done
-fi
 finish 0

@@ -73,7 +73,9 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.api >= 33 && 'default' || 'google_apis' }}
+          ram-size: 3072M
+          disk-size: 3000M
           profile: pixel_4
           disable-animations: true
           script: bash tools/check.sh out/WidgetsYou-*.apk
