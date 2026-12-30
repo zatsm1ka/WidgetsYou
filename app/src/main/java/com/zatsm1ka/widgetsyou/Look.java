@@ -17,7 +17,10 @@ final class Look {
 
     private Look() {}
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("widgetsyou", Context.MODE_PRIVATE); }
+    static SharedPreferences prefs(Context c) {
+        L.use(c);
+        return c.getSharedPreferences("widgetsyou", Context.MODE_PRIVATE);
+    }
 
     static boolean hasSystem() { return Build.VERSION.SDK_INT >= 31 && Resources.getSystem().getIdentifier("system_accent1_500", "color", "android") != 0; }
 

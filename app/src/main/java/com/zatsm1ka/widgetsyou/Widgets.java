@@ -64,7 +64,7 @@ final class Widgets {
         }
     }
 
-    private static int today() {
+    static int today() {
         Calendar k = new GregorianCalendar();
         return k.get(Calendar.YEAR) * 1000 + k.get(Calendar.DAY_OF_YEAR);
     }
@@ -75,9 +75,9 @@ final class Widgets {
         if (p.getInt("lookHash", 0) != Look.hash(c)) {
             updateAll(c);
         } else {
-            update(c, Kind.RING, Kind.WAVE, Kind.STORAGE, Kind.RAM, Kind.TOGGLES);
+            update(c, Kind.RING, Kind.WAVE, Kind.STORAGE, Kind.RAM, Kind.TOGGLES, Kind.SUN);
             if (p.getInt("lastDay", 0) != today()) {
-                update(c, Kind.CLOCK_DATE, Kind.DATE, Kind.MONTH, Kind.COUNTDOWN, Kind.YEAR, Kind.WEATHER, Kind.FORECAST);
+                update(c, Kind.CLOCK_DATE, Kind.DATE, Kind.MONTH, Kind.COUNTDOWN, Kind.YEAR, Kind.WEATHER, Kind.FORECAST, Kind.COUNTER);
                 remember(c);
             }
         }
@@ -154,6 +154,7 @@ final class Widgets {
                 v.setOnClickPendingIntent(R.id.a3, Actions.intent(c, Actions.NEXT, kind, id));
                 break;
             }
+            case Kind.COUNTER: v.setOnClickPendingIntent(R.id.a1, edit(c, kind, id)); break;
             case Kind.SEARCH:
                 v.setViewPadding(R.id.area, Math.max(0, w - h), 0, 0, 0);
                 v.setOnClickPendingIntent(R.id.a1, OpenActivity.intent(c, OpenActivity.VOICE));
@@ -175,6 +176,7 @@ final class Widgets {
             case Kind.TOGGLES: return R.layout.w_toggles;
             case Kind.PLAYER: return R.layout.w_player;
             case Kind.SEARCH: return R.layout.w_search;
+            case Kind.COUNTER: return R.layout.w_counter;
             default: return R.layout.w_image;
         }
     }
@@ -187,13 +189,14 @@ final class Widgets {
                 return OpenActivity.intent(c, OpenActivity.CALENDAR);
             case Kind.STORAGE: return OpenActivity.intent(c, OpenActivity.STORAGE);
             case Kind.RING: case Kind.WAVE: case Kind.RAM: return Actions.intent(c, Actions.TICK, kind, id);
-            case Kind.WEATHER: case Kind.FORECAST:
+            case Kind.WEATHER: case Kind.FORECAST: case Kind.SUN:
                 return Look.prefs(c).getString("city", "").length() == 0 ? edit(c, kind, id) : Actions.intent(c, Actions.WEATHER, kind, id);
             case Kind.PLAYER: {
                 PendingIntent player = MediaService.open();
                 return player != null ? player : edit(c, kind, id);
             }
             case Kind.SEARCH: return OpenActivity.intent(c, OpenActivity.SEARCH);
+            case Kind.COUNTER: return Actions.intent(c, Actions.COUNT, kind, id);
             case Kind.TOGGLES: return null;
             default: return edit(c, kind, id);
         }
@@ -244,7 +247,7 @@ final class Widgets {
         for (int i = 0; i < 3; i++) {
             int city = Cities.row(c, id, i), color = i == 0 ? p.onPrimary : p.text;
             v.setViewPadding(rows[i], Math.round(28 * s), 0, Math.round(28 * s), 0);
-            v.setTextViewText(names[i], Cities.NAMES[city]);
+            v.setTextViewText(names[i], Cities.name(city));
             v.setTextColor(names[i], color);
             size(v, names[i], 32 * s);
             format(v, clocks[i], "h:mm", "HH:mm");

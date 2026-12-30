@@ -48,7 +48,7 @@ public class WeatherJob extends JobService {
             @Override
             public void run() {
                 boolean ok = load(c);
-                Widgets.update(c, Kind.WEATHER, Kind.FORECAST);
+                Widgets.update(c, Kind.WEATHER, Kind.FORECAST, Kind.SUN);
                 jobFinished(params, !ok && params.getJobId() == NOW);
             }
         }).start();
@@ -64,7 +64,7 @@ public class WeatherJob extends JobService {
         if (place.length() == 0) return true;
         try {
             String s = get("https://api.open-meteo.com/v1/forecast?" + place
-                    + "&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7");
+                    + "&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=7");
             new JSONObject(s).getJSONObject("daily");
             // The city may have been changed while the forecast was loading.
             if (place.equals(p.getString("place", ""))) p.edit().putString("weather", s).putBoolean("weatherFailed", false).apply();

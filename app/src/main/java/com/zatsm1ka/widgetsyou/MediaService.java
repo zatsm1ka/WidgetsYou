@@ -226,13 +226,13 @@ public class MediaService extends NotificationListenerService {
 
     static void fill(Context c, Data d) {
         MediaService m = running;
-        d.title = "Ничего не играет";
-        d.artist = allowed(c) ? "Включи музыку" : "Нажми, чтобы дать доступ";
+        d.title = L.t("Ничего не играет");
+        d.artist = allowed(c) ? L.t("Включи музыку") : L.t("Нажми, чтобы дать доступ");
         MediaMetadata t = m == null || m.player == null ? null : m.player.getMetadata();
         if (t == null) return;
         String title = t.getString(MediaMetadata.METADATA_KEY_TITLE), artist = t.getString(MediaMetadata.METADATA_KEY_ARTIST);
         if (title == null && t.getDescription().getTitle() != null) title = t.getDescription().getTitle().toString();
-        d.title = title == null || title.length() == 0 ? "Без названия" : title;
+        d.title = title == null || title.length() == 0 ? L.t("Без названия") : title;
         d.artist = artist == null ? "" : artist;
         d.playing = m.playing();
         d.cover = m.cover(t, d.title + "\n" + d.artist);

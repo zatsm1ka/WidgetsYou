@@ -17,7 +17,7 @@ import android.os.Looper;
 /** Taps on widgets, the clock ticks of the app and system events such as a changed time zone. */
 public class Actions extends BroadcastReceiver {
     static final int TICK = 1, MIDNIGHT = 2, TORCH = 3, WIFI = 4, BLUETOOTH = 5, VOLUME = 6, PREV = 7, PLAY = 8, NEXT = 9,
-            WEATHER = 11, TODO = 20;
+            WEATHER = 11, COUNT = 12, TODO = 20;
     static volatile boolean torch;
 
     static PendingIntent intent(Context c, int action, int kind, int id) {
@@ -31,9 +31,10 @@ public class Actions extends BroadcastReceiver {
         int action = i.getIntExtra("action", 0), id = i.getIntExtra("id", 0);
         if (action == 0) {
             // time, time zone, language or a new version of the app
+            L.reset();
             Widgets.updateAll(c);
             Widgets.schedule(c);
-            if (Widgets.any(c, Kind.WEATHER, Kind.FORECAST)) WeatherJob.schedule(c);
+            if (Widgets.any(c, Kind.WEATHER, Kind.FORECAST, Kind.SUN)) WeatherJob.schedule(c);
             return;
         }
         try {
@@ -66,6 +67,7 @@ public class Actions extends BroadcastReceiver {
                 break;
             case PREV: case PLAY: case NEXT: MediaService.press(c, action); break;
             case WEATHER: WeatherJob.now(c); break;
+            case COUNT: Load.addOne(Look.prefs(c), id); Widgets.updateOne(c, Kind.COUNTER, id); break;
             default: {
                 SharedPreferences p = Look.prefs(c);
                 Data d = new Data();

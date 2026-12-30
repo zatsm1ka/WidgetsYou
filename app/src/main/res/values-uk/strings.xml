@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w01">Цифровий годинник</string>
+    <string name="w02">Годинник-печиво</string>
+    <string name="w03">Годинник з датою</string>
+    <string name="w04">Світовий час</string>
+    <string name="w05">Дата у фігурі</string>
+    <string name="w06">Календар на місяць</string>
+    <string name="w07">Зворотний відлік</string>
+    <string name="w08">Прогрес року</string>
+    <string name="w09">Батарея-кільце</string>
+    <string name="w10">Батарея-хвиля</string>
+    <string name="w11">Пам’ять</string>
+    <string name="w12">Оперативна пам’ять</string>
+    <string name="w13">Швидкі кнопки</string>
+    <string name="w14">Погода зараз</string>
+    <string name="w15">Прогноз на 5 днів</string>
+    <string name="w16">Плеєр</string>
+    <string name="w17">Нотатка</string>
+    <string name="w18">Список справ</string>
+    <string name="w19">Пошук</string>
+    <string name="w20">Фото у фігурі</string>
+    <string name="w21">Схід і захід сонця</string>
+    <string name="w22">Лічильник</string>
+    <string name="d_voice">Голосовий пошук</string>
+    <string name="d_volume">Гучність</string>
+    <string name="d_play">Грати або пауза</string>
+    <string name="d_prev">Попередня пісня</string>
+    <string name="d_next">Наступна пісня</string>
+    <string name="d_torch">Ліхтарик</string>
+    <string name="d_edit">Змінити</string>
+    <string name="d_add">Додати один</string>
+</resources>

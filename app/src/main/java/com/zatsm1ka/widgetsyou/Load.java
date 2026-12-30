@@ -28,7 +28,6 @@ import java.util.TimeZone;
 
 /** Collects what a widget shows. Only what this kind needs is read. */
 final class Load {
-    static final Locale RU = new Locale("ru");
 
     private Load() {}
 
@@ -42,7 +41,8 @@ final class Load {
             case Kind.STORAGE: storage(d); break;
             case Kind.RAM: ram(c, d); break;
             case Kind.TOGGLES: toggles(c, d); break;
-            case Kind.WEATHER: case Kind.FORECAST: weather(p, d); break;
+            case Kind.WEATHER: case Kind.FORECAST: case Kind.SUN: weather(p, d); break;
+            case Kind.COUNTER: counter(p, d, id); break;
             case Kind.PLAYER: MediaService.fill(c, d); break;
             case Kind.NOTE:
                 d.note = p.getString("note_" + id, "");
@@ -62,32 +62,42 @@ final class Load {
     /** The list in the app shows filled widgets, not empty ones asking for a city or a note. */
     private static void sample(Data d, int kind) {
         if (kind == Kind.NOTE) {
-            d.note = "Купить мандарины и гирлянду";
-            d.noteDate = "Сегодня";
+            d.note = L.t("Купить мандарины и гирлянду");
+            d.noteDate = L.t("Сегодня");
         } else if (kind == Kind.TODO) {
-            d.todo = new String[]{"Поменять обои", "Поставить виджеты", "Выбрать цвет", "Похвастаться"};
+            d.todo = new String[]{L.t("Поменять обои"), L.t("Поставить виджеты"), L.t("Выбрать цвет"), L.t("Похвастаться")};
             d.done = new boolean[]{true, false, false, false};
         } else if (kind == Kind.PLAYER && d.progress < 0 && !d.playing) {
-            d.title = "Название песни";
-            d.artist = "Исполнитель";
+            d.title = L.t("Название песни");
+            d.artist = L.t("Исполнитель");
             d.progress = .4f;
+        } else if (kind == Kind.COUNTER) {
+            d.count = 5;
+            d.goal = 8;
+        } else if (kind == Kind.SUN && d.sunrise < 0) {
+            d.city = L.t("Твой город");
+            d.hasWeather = true;
+            d.sunrise = 8 * 60 + 1;
+            d.sunset = 16 * 60;
+            d.sunNow = 12 * 60 + 30;
         } else if ((kind == Kind.WEATHER || kind == Kind.FORECAST) && !d.hasWeather) {
             d.hasWeather = true;
-            d.city = "Твой город";
+            d.city = L.t("Твой город");
             d.temp = 21;
             d.code = 1;
             d.codes = new int[]{1, 0, 3, 61, 0};
             d.max = new int[]{23, 25, 20, 18, 24};
             d.min = new int[]{14, 15, 13, 11, 14};
-            d.days = new String[]{"Пн", "Вт", "Ср", "Чт", "Пт"};
+            String[] s = L.shortDays();
+            d.days = new String[]{s[1], s[2], s[3], s[4], s[5]};
         }
     }
 
     static File photo(Context c, int id) { return new File(c.getFilesDir(), "photo_" + id + ".jpg"); }
 
-    private static String format(String pattern, Date date) { return new SimpleDateFormat(pattern, RU).format(date); }
+    private static String format(String pattern, Date date) { return new SimpleDateFormat(pattern, L.locale()).format(date); }
 
-    static String capital(String s) { return s.length() == 0 ? s : s.substring(0, 1).toUpperCase(RU) + s.substring(1); }
+    static String capital(String s) { return s.length() == 0 ? s : s.substring(0, 1).toUpperCase(L.locale()) + s.substring(1); }
 
     private static void calendar(Data d) {
         Calendar k = new GregorianCalendar();
@@ -97,18 +107,17 @@ final class Load {
         d.dayOfYear = k.get(Calendar.DAY_OF_YEAR);
         d.daysInYear = k.getActualMaximum(Calendar.DAY_OF_YEAR);
         d.daysInMonth = k.getActualMaximum(Calendar.DAY_OF_MONTH);
-        String[] names = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
-        d.monthName = names[d.month];
+        d.monthName = L.months()[d.month];
+        d.weekdays = L.letters();
         d.weekday = weekday(k);
-        String[] full = {"Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"};
-        d.weekdayName = full[k.get(Calendar.DAY_OF_WEEK) - 1];
+        d.weekdayName = L.weekdays()[k.get(Calendar.DAY_OF_WEEK) - 1];
         d.monthOf = format("d MMMM", k.getTime()).replaceAll("^\\d+ ", "");
         k.set(Calendar.DAY_OF_MONTH, 1);
         d.firstColumn = (k.get(Calendar.DAY_OF_WEEK) + 5) % 7;
     }
 
     private static String weekday(Calendar k) {
-        return new String[]{"Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"}[k.get(Calendar.DAY_OF_WEEK) - 1];
+        return L.shortDays()[k.get(Calendar.DAY_OF_WEEK) - 1];
     }
 
     /** Days between two dates, whatever the daylight saving time does. */
@@ -125,7 +134,7 @@ final class Load {
 
     private static void countdown(Data d, SharedPreferences p, int id) {
         int packed = p.getInt("date_" + id, 0);
-        d.event = p.getString("event_" + id, "до Нового года");
+        d.event = p.getString("event_" + id, L.t("до Нового года"));
         if (packed == 0) d.daysLeft = daysUntil(new GregorianCalendar().get(Calendar.YEAR) + 1, 0, 1);
         else d.daysLeft = daysUntil(packed / 10000, packed / 100 % 100, packed % 100);
     }
@@ -139,14 +148,14 @@ final class Load {
         d.charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
         try {
             if (d.charging) {
-                d.batteryNote = d.battery >= 100 ? "Заряжен" : "Заряжается";
+                d.batteryNote = d.battery >= 100 ? L.t("Заряжен") : L.t("Заряжается");
                 if (Build.VERSION.SDK_INT >= 28 && d.battery < 100) {
                     long ms = (Long) BatteryManager.class.getMethod("computeChargeTimeRemaining").invoke(c.getSystemService(Context.BATTERY_SERVICE));
-                    if (ms > 0) d.batteryNote = "до 100% " + time(ms / 60000);
+                    if (ms > 0) d.batteryNote = L.t("до 100% ") + time(ms / 60000);
                 }
             } else if (Build.VERSION.SDK_INT >= 31) {
                 Object left = PowerManager.class.getMethod("getBatteryDischargePrediction").invoke(c.getSystemService(Context.POWER_SERVICE));
-                if (left != null) d.batteryNote = "ещё около " + time((Long) left.getClass().getMethod("toMinutes").invoke(left));
+                if (left != null) d.batteryNote = L.t("ещё около ") + time((Long) left.getClass().getMethod("toMinutes").invoke(left));
             }
         } catch (Exception ignored) {
             // the phone cannot tell: only the percent is shown
@@ -154,7 +163,7 @@ final class Load {
     }
 
     private static String time(long minutes) {
-        return minutes < 60 ? Math.max(1, minutes) + " мин" : Math.round(minutes / 60f) + " ч";
+        return minutes < 60 ? Math.max(1, minutes) + L.t(" мин") : Math.round(minutes / 60f) + L.t(" ч");
     }
 
     private static void storage(Data d) {
@@ -164,7 +173,7 @@ final class Load {
         while (total < seen) total *= 2;
         double used = total - s.getAvailableBytes() / gb;
         d.storage = (int) Math.round(100 * used / total);
-        d.storageText = Math.round(used) + " из " + Math.round(total) + " ГБ";
+        d.storageText = Math.round(used) + L.t(" из ") + Math.round(total) + L.t(" ГБ");
     }
 
     private static void ram(Context c, Data d) {
@@ -172,7 +181,7 @@ final class Load {
         ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
         double gb = 1 << 30, used = (m.totalMem - m.availMem) / gb, total = m.totalMem / gb;
         d.ram = (int) Math.round(100 * used / total);
-        d.ramText = String.format(RU, "%.1f из %.1f ГБ", used, total);
+        d.ramText = String.format(L.locale(), L.t("%.1f из %.1f ГБ"), used, total);
     }
 
     private static void toggles(Context c, Data d) {
@@ -204,6 +213,32 @@ final class Load {
         }
     }
 
+    /** "2026-12-30T08:01" → 481 */
+    private static int minutes(String iso) {
+        int t = iso.indexOf('T');
+        if (t < 0 || iso.length() < t + 6) return -1;
+        return Integer.parseInt(iso.substring(t + 1, t + 3)) * 60 + Integer.parseInt(iso.substring(t + 4, t + 6));
+    }
+
+    private static void counter(SharedPreferences p, Data d, int id) {
+        d.counterTitle = p.getString("countTitle_" + id, "");
+        if (d.counterTitle.length() == 0) d.counterTitle = L.t("Стаканы воды");
+        d.goal = p.getInt("countGoal_" + id, 8);
+        d.count = counted(p, id);
+    }
+
+    /** With a daily counter, yesterday's taps do not count. */
+    static int counted(SharedPreferences p, int id) {
+        boolean daily = p.getBoolean("countDaily_" + id, true);
+        if (daily && p.getInt("countDay_" + id, 0) != Widgets.today()) return 0;
+        return p.getInt("count_" + id, 0);
+    }
+
+    static void addOne(SharedPreferences p, int id) {
+        int n = Math.min(9999, counted(p, id) + 1);
+        p.edit().putInt("count_" + id, n).putInt("countDay_" + id, Widgets.today()).apply();
+    }
+
     static void saveTodo(SharedPreferences p, Data d, int id) {
         JSONArray a = new JSONArray();
         try {
@@ -215,11 +250,11 @@ final class Load {
 
     private static void weather(SharedPreferences p, Data d) {
         d.city = p.getString("city", "");
-        d.weatherNote = d.city.length() == 0 ? "Нажми сюда" : "Загружаю погоду…";
+        d.weatherNote = d.city.length() == 0 ? L.t("Нажми сюда") : L.t("Загружаю погоду…");
         String json = p.getString("weather", "");
         if (d.city.length() == 0) return;
         if (json.length() == 0) {
-            if (p.getBoolean("weatherFailed", false)) d.weatherNote = "Нет связи, нажми ещё раз";
+            if (p.getBoolean("weatherFailed", false)) d.weatherNote = L.t("Нет связи, нажми ещё раз");
             return;
         }
         try {
@@ -246,9 +281,19 @@ final class Load {
                 d.days[i] = weekday(new GregorianCalendar(Integer.parseInt(s[0]), Integer.parseInt(s[1]) - 1, Integer.parseInt(s[2])));
             }
             d.hasWeather = n > 0;
-            if (!d.hasWeather) d.weatherNote = "Прогноз устарел, нажми";
+            if (!d.hasWeather) d.weatherNote = L.t("Прогноз устарел, нажми");
+            // Sunrise and sunset come in the city's own time, so "now" is taken there too.
+            JSONArray rise = day.optJSONArray("sunrise"), set = day.optJSONArray("sunset");
+            if (d.hasWeather && rise != null && set != null && from < rise.length()) {
+                d.sunrise = minutes(rise.getString(from));
+                d.sunset = minutes(set.getString(from));
+                long local = System.currentTimeMillis() + o.optLong("utc_offset_seconds", 0) * 1000L;
+                d.sunNow = (int) (local / 60000L % 1440L);
+            } else if (d.hasWeather) {
+                d.weatherNote = L.t("Загружаю погоду…");
+            }
         } catch (Exception e) {
-            d.weatherNote = "Не удалось загрузить";
+            d.weatherNote = L.t("Не удалось загрузить");
         }
     }
 }

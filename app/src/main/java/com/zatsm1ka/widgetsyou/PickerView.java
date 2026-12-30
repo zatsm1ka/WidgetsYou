@@ -29,7 +29,7 @@ final class PickerView extends View {
         this.listener = listener;
         dp = c.getResources().getDisplayMetrics().density;
         Color.colorToHSV(color, hsv);
-        setContentDescription("Выбор цвета");
+        setContentDescription(L.t("Выбор цвета"));
     }
 
     void set(int color) {

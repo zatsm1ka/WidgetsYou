@@ -6,7 +6,7 @@ import android.graphics.Bitmap;
 final class Data {
     int day = 1, month, year = 2026, dayOfYear = 1, daysInYear = 365, daysInMonth = 31, firstColumn;
     String monthName = "", weekday = "", weekdayName = "", monthOf = "";
-    String[] weekdays = {"П", "В", "С", "Ч", "П", "С", "В"};
+    String[] weekdays = L.letters();
     int battery = 50;
     boolean charging;
     String batteryNote = "";
@@ -30,4 +30,8 @@ final class Data {
     boolean[] done = new boolean[0];
     Bitmap photo;
     int shape;
+    /** Minutes of the day in the city of the weather, -1 when unknown. */
+    int sunrise = -1, sunset = -1, sunNow = -1;
+    String counterTitle = "";
+    int count, goal;
 }

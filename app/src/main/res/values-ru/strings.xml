@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w01">Цифровые часы</string>
+    <string name="w02">Часы-печенька</string>
+    <string name="w03">Часы с датой</string>
+    <string name="w04">Мировое время</string>
+    <string name="w05">Дата в фигуре</string>
+    <string name="w06">Календарь на месяц</string>
+    <string name="w07">Обратный отсчёт</string>
+    <string name="w08">Прогресс года</string>
+    <string name="w09">Батарея-кольцо</string>
+    <string name="w10">Батарея-волна</string>
+    <string name="w11">Память</string>
+    <string name="w12">Оперативка</string>
+    <string name="w13">Быстрые кнопки</string>
+    <string name="w14">Погода сейчас</string>
+    <string name="w15">Прогноз на 5 дней</string>
+    <string name="w16">Плеер</string>
+    <string name="w17">Заметка</string>
+    <string name="w18">Список дел</string>
+    <string name="w19">Поиск</string>
+    <string name="w20">Фото в фигуре</string>
+    <string name="w21">Восход и закат</string>
+    <string name="w22">Счётчик</string>
+    <string name="d_voice">Голосовой поиск</string>
+    <string name="d_volume">Громкость</string>
+    <string name="d_play">Играть или пауза</string>
+    <string name="d_prev">Предыдущая песня</string>
+    <string name="d_next">Следующая песня</string>
+    <string name="d_torch">Фонарик</string>
+    <string name="d_edit">Изменить</string>
+    <string name="d_add">Прибавить один</string>
+</resources>

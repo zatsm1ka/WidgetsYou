@@ -12,7 +12,22 @@ final class Cities {
             "Asia/Tashkent", "Asia/Almaty", "Asia/Bishkek", "Asia/Yekaterinburg", "Asia/Novosibirsk", "Asia/Vladivostok", "Asia/Kolkata", "Asia/Bangkok",
             "Asia/Shanghai", "Asia/Seoul", "Asia/Tokyo", "Australia/Sydney", "America/New_York", "America/Toronto", "America/Chicago", "America/Denver",
             "America/Los_Angeles", "America/Mexico_City", "America/Sao_Paulo", "Africa/Cairo", "Asia/Jerusalem"};
+    private static final String[] EN = {"Kyiv", "Warsaw", "Berlin", "Prague", "Paris", "Rome", "Madrid", "London", "Lisbon", "Amsterdam", "Stockholm",
+            "Helsinki", "Vilnius", "Riga", "Tallinn", "Chișinău", "Bucharest", "Athens", "Istanbul", "Minsk", "Moscow", "Tbilisi", "Yerevan", "Baku", "Dubai",
+            "Tashkent", "Almaty", "Bishkek", "Yekaterinburg", "Novosibirsk", "Vladivostok", "Delhi", "Bangkok", "Beijing", "Seoul", "Tokyo", "Sydney",
+            "New York", "Toronto", "Chicago", "Denver", "Los Angeles", "Mexico City", "São Paulo", "Cairo", "Jerusalem"};
+    private static final String[] UK = {"Київ", "Варшава", "Берлін", "Прага", "Париж", "Рим", "Мадрид", "Лондон", "Лісабон", "Амстердам", "Стокгольм",
+            "Гельсінкі", "Вільнюс", "Рига", "Таллінн", "Кишинів", "Бухарест", "Афіни", "Стамбул", "Мінськ", "Москва", "Тбілісі", "Єреван", "Баку", "Дубай",
+            "Ташкент", "Алмати", "Бішкек", "Єкатеринбург", "Новосибірськ", "Владивосток", "Делі", "Бангкок", "Пекін", "Сеул", "Токіо", "Сідней",
+            "Нью-Йорк", "Торонто", "Чикаго", "Денвер", "Лос-Анджелес", "Мехіко", "Сан-Паулу", "Каїр", "Єрусалим"};
     private static final int[] DEFAULT = {0, 7, 35};
+
+    static String[] names() {
+        int l = L.lang();
+        return l == L.EN ? EN : l == L.UK ? UK : NAMES;
+    }
+
+    static String name(int i) { return names()[i]; }
 
     private Cities() {}
 

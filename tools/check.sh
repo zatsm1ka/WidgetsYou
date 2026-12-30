@@ -39,13 +39,21 @@ down() { $A shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 1
 
 $A shell am start -W -n $P/.MainActivity; sleep 5; shot list1
 for n in 1 2 3 4 5; do down; done; shot list2
-press "Цвета"; sleep 3; shot colors1
+# The emulator speaks English, so the app does too until a language is chosen.
+for n in 1 2 3; do down; done; press "Українська"; sleep 3; down; down; down; shot lang_uk
+press "Русский"; sleep 3; shot lang_ru
+press "Авто|Auto"; sleep 3
+press "Colors"; sleep 3; shot colors1
 down; shot colors2
-press "Свой"; sleep 1; down; press "Карточки"; sleep 2; press "Свой цвет"; sleep 2; shot colors3
-press "Тёмная"; sleep 1; shot colors4
+press "Custom"; sleep 1; down; press "Cards"; sleep 2; press "Custom color"; sleep 2; shot colors3
+press "Dark"; sleep 1; shot colors4
 $A shell am force-stop $P; $A shell am start -W -n $P/.MainActivity; sleep 4
-press "Добавить: Часы с датой"; sleep 4; shot pin
+press "Add: Clock with date"; sleep 4; shot pin
 press "add automatically" || press "add to home screen"; sleep 3
+$A shell am start -W -n $P/.MainActivity; sleep 3; down; down; down
+press "Add: Counter"; sleep 4; press "add automatically" || press "add to home screen"; sleep 3
+$A shell am start -W -n $P/.MainActivity; sleep 3; down; down
+press "Add: Sunrise and sunset"; sleep 4; press "add automatically" || press "add to home screen"; sleep 3
 $A shell input keyevent 3; sleep 4; shot home
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
 finish 0

@@ -8,7 +8,7 @@ import android.os.Bundle;
 
 /** One class per widget, because the launcher lists classes. All the work is in Widgets. */
 public final class Providers {
-    static final Class<?>[] CLASSES = {null, Digital.class, Cookie.class, ClockDate.class, World.class, DateShape.class, Month.class, Countdown.class, Year.class, Ring.class, Wave.class, Storage.class, Ram.class, Toggles.class, Weather.class, Forecast.class, Player.class, Note.class, Todo.class, Search.class, Photo.class};
+    static final Class<?>[] CLASSES = {null, Digital.class, Cookie.class, ClockDate.class, World.class, DateShape.class, Month.class, Countdown.class, Year.class, Ring.class, Wave.class, Storage.class, Ram.class, Toggles.class, Weather.class, Forecast.class, Player.class, Note.class, Todo.class, Search.class, Photo.class, Sun.class, Counter.class};
 
     private Providers() {}
 
@@ -21,7 +21,7 @@ public final class Providers {
         public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
             for (int id : ids) Widgets.updateOne(c, kind, id);
             Widgets.schedule(c);
-            if (kind == Kind.WEATHER || kind == Kind.FORECAST) WeatherJob.schedule(c);
+            if (kind == Kind.WEATHER || kind == Kind.FORECAST || kind == Kind.SUN) WeatherJob.schedule(c);
         }
 
         @Override
@@ -31,7 +31,7 @@ public final class Providers {
         public void onDeleted(Context c, int[] ids) {
             SharedPreferences.Editor e = Look.prefs(c).edit();
             for (int id : ids) {
-                for (String key : new String[]{"note_", "noteDate_", "todo_", "event_", "date_", "shape_", "zone0_", "zone1_", "zone2_"}) e.remove(key + id);
+                for (String key : new String[]{"note_", "noteDate_", "todo_", "event_", "date_", "shape_", "zone0_", "zone1_", "zone2_", "count_", "countDay_", "countTitle_", "countGoal_", "countDaily_"}) e.remove(key + id);
                 Load.photo(c, id).delete();
             }
             e.apply();
@@ -40,7 +40,7 @@ public final class Providers {
         @Override
         public void onDisabled(Context c) {
             Widgets.schedule(c);
-            if (!Widgets.any(c, Kind.WEATHER, Kind.FORECAST)) WeatherJob.cancel(c);
+            if (!Widgets.any(c, Kind.WEATHER, Kind.FORECAST, Kind.SUN)) WeatherJob.cancel(c);
         }
     }
 
@@ -83,4 +83,8 @@ public final class Providers {
     public static class Search extends Base { public Search() { super(19); } }
 
     public static class Photo extends Base { public Photo() { super(20); } }
+
+    public static class Sun extends Base { public Sun() { super(21); } }
+
+    public static class Counter extends Base { public Counter() { super(22); } }
 }

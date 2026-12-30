@@ -30,7 +30,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String[] NAMES = {null, "Цифровые часы", "Часы-печенька", "Часы с датой", "Мировое время", "Дата в фигуре", "Календарь на месяц",
             "Обратный отсчёт", "Прогресс года", "Батарея-кольцо", "Батарея-волна", "Память", "Оперативка", "Быстрые кнопки", "Погода сейчас",
-            "Прогноз на 5 дней", "Плеер", "Заметка", "Список дел", "Поиск", "Фото в фигуре"};
+            "Прогноз на 5 дней", "Плеер", "Заметка", "Список дел", "Поиск", "Фото в фигуре", "Восход и закат", "Счётчик"};
 
     private final Handler handler = new Handler();
     private Ui ui;
@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
     private View tabs() {
         LinearLayout r = ui.row();
         r.setPadding(ui.px(16), ui.px(8), ui.px(16), ui.px(10));
-        String[] names = {"Виджеты", "Цвета"}, icons = {Icons.WIDGETS, Icons.PALETTE};
+        String[] names = {L.t("Виджеты"), L.t("Цвета")}, icons = {Icons.WIDGETS, Icons.PALETTE};
         for (int i = 0; i < 2; i++) {
             final int n = i;
             boolean on = page == i;
@@ -129,19 +129,19 @@ public class MainActivity extends Activity {
 
     private void gallery(LinearLayout body) {
         body.addView(ui.title("WidgetsYou"));
-        TextView t = ui.text(pinning() ? "Нажми на виджет, чтобы добавить его на экран." : "Удержи палец на домашнем экране, открой «Виджеты» и найди WidgetsYou.", 15, ui.onPage(), false);
+        TextView t = ui.text(pinning() ? L.t("Нажми на виджет, чтобы добавить его на экран.") : L.t("Удержи палец на домашнем экране, открой «Виджеты» и найди WidgetsYou."), 15, ui.onPage(), false);
         t.setAlpha(.8f);
         t.setPadding(ui.px(4), 0, ui.px(4), ui.px(6));
         body.addView(t);
-        String[] heads = {"Время", "Телефон", "Погода", "На каждый день"};
-        int[] starts = {1, 9, 14, 16, 21};
+        String[] heads = {L.t("Время"), L.t("Телефон"), L.t("Погода"), L.t("На каждый день")};
+        int[][] groups = {{1, 2, 3, 4, 5, 6, 7, 8}, {9, 10, 11, 12, 13}, {14, 15, Kind.SUN}, {16, 19, 17, 18, 20, Kind.COUNTER}};
         int width = getResources().getDisplayMetrics().widthPixels - ui.px(32), half = (width - ui.px(12)) / 2;
         for (int s = 0; s < 4; s++) {
             TextView head = ui.text(heads[s], 20, ui.onPage(), true);
             head.setPadding(ui.px(4), ui.px(22), 0, 0);
             body.addView(head);
             LinearLayout r = null;
-            for (int kind = starts[s]; kind < starts[s + 1]; kind++) {
+            for (int kind : groups[s]) {
                 boolean wide = Kind.isWide(kind);
                 if (wide) {
                     r = null;
@@ -160,9 +160,24 @@ public class MainActivity extends Activity {
                 }
             }
         }
+        LinearLayout lang = ui.card(body);
+        ui.section(lang, L.t("Язык"));
+        // each language is named in itself, so it can be found whatever the current one is
+        final int now = L.choice(this);
+        ui.chips(lang, new String[]{L.t("Авто"), "English"}, now == L.AUTO ? 0 : now == L.EN ? 1 : -1, new Ui.Pick() {
+            @Override
+            public void pick(int n) { language(n == 0 ? L.AUTO : L.EN); }
+        });
+        View space = new View(this);
+        lang.addView(space, new LinearLayout.LayoutParams(1, ui.px(8)));
+        ui.chips(lang, new String[]{"Русский", "Українська"}, now == L.RU ? 0 : now == L.UK ? 1 : -1, new Ui.Pick() {
+            @Override
+            public void pick(int n) { language(n == 0 ? L.RU : L.UK); }
+        });
+
         LinearLayout c = ui.card(body);
-        ui.section(c, "О приложении");
-        ui.hint(c, "Версия " + version() + ", сделал zatsm1ka. Код открыт: github.com/zatsm1ka/WidgetsYou\n\nПогода: Open-Meteo.com. Значки: Material Symbols от Google.");
+        ui.section(c, L.t("О приложении"));
+        ui.hint(c, L.t("Версия ") + version() + L.t(", сделал zatsm1ka. Код открыт: github.com/zatsm1ka/WidgetsYou\n\nПогода: Open-Meteo.com. Значки: Material Symbols от Google."));
     }
 
     private String version() {
@@ -186,14 +201,14 @@ public class MainActivity extends Activity {
             box.addView(v);
         }
         View cover = new View(this);
-        cover.setContentDescription("Добавить: " + NAMES[kind]);
+        cover.setContentDescription(L.t("Добавить: ") + L.t(NAMES[kind]));
         cover.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) { pin(kind); }
         });
         box.addView(cover, new FrameLayout.LayoutParams(width, height));
         l.addView(box, new LinearLayout.LayoutParams(width, height));
-        TextView t = ui.text(NAMES[kind], 14, ui.onPage(), true);
+        TextView t = ui.text(L.t(NAMES[kind]), 14, ui.onPage(), true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, ui.px(6), 0, 0);
         l.addView(t);
@@ -218,13 +233,13 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
-        if (!asked) Toast.makeText(this, "Удержи палец на домашнем экране → Виджеты → WidgetsYou", Toast.LENGTH_LONG).show();
+        if (!asked) Toast.makeText(this, L.t("Удержи палец на домашнем экране → Виджеты → WidgetsYou"), Toast.LENGTH_LONG).show();
     }
 
     // --- Colors
 
     private void colors(LinearLayout body) {
-        body.addView(ui.title("Цвета"));
+        body.addView(ui.title(L.t("Цвета")));
         final SharedPreferences prefs = Look.prefs(this);
 
         preview = new ImageView(this);
@@ -232,42 +247,42 @@ public class MainActivity extends Activity {
         drawPreview();
 
         LinearLayout c = ui.card(body);
-        ui.section(c, "Откуда брать цвет");
+        ui.section(c, L.t("Откуда брать цвет"));
         final int source = Look.source(this);
-        ui.chips(c, new String[]{"Как в системе", "По обоям", "Свой"}, source, new Ui.Pick() {
+        ui.chips(c, new String[]{L.t("Как в системе"), L.t("По обоям"), L.t("Свой")}, source, new Ui.Pick() {
             @Override
             public void pick(int n) {
-                if (n == Look.SYSTEM && !Look.hasSystem()) toast("Цвета системы есть на Android 12 и новее. Попробуй «По обоям».");
-                else if (n == Look.WALLPAPER && !Look.hasWallpaper()) toast("Цвета обоев доступны с Android 8.1. Выбери свой цвет.");
+                if (n == Look.SYSTEM && !Look.hasSystem()) toast(L.t("Цвета системы есть на Android 12 и новее. Попробуй «По обоям»."));
+                else if (n == Look.WALLPAPER && !Look.hasWallpaper()) toast(L.t("Цвета обоев доступны с Android 8.1. Выбери свой цвет."));
                 else set("source", n);
             }
         });
-        ui.hint(c, source == Look.SYSTEM ? "Та же палитра, что у шторки и настроек телефона. На прошивках, близких к AOSP, она меняется вместе с обоями."
-                : source == Look.WALLPAPER ? "Приложение само берёт главный цвет обоев. Подходит, если прошивка не меняет цвета системы."
-                : "Цвет выбираешь ты, ниже.");
+        ui.hint(c, source == Look.SYSTEM ? L.t("Та же палитра, что у шторки и настроек телефона. На прошивках, близких к AOSP, она меняется вместе с обоями.")
+                : source == Look.WALLPAPER ? L.t("Приложение само берёт главный цвет обоев. Подходит, если прошивка не меняет цвета системы.")
+                : L.t("Цвет выбираешь ты, ниже."));
 
         c = ui.card(body);
-        ui.section(c, "Тема");
-        ui.chips(c, new String[]{"Как в системе", "Светлая", "Тёмная"}, Look.mode(this), new Ui.Pick() {
+        ui.section(c, L.t("Тема"));
+        ui.chips(c, new String[]{L.t("Как в системе"), L.t("Светлая"), L.t("Тёмная")}, Look.mode(this), new Ui.Pick() {
             @Override
             public void pick(int n) { set("mode", n); }
         });
 
         c = ui.card(body);
-        ui.section(c, "Настроить подробно");
-        ui.chips(c, new String[]{"Главный", "Карточки", "Акцент"}, role, new Ui.Pick() {
+        ui.section(c, L.t("Настроить подробно"));
+        ui.chips(c, new String[]{L.t("Главный"), L.t("Карточки"), L.t("Акцент")}, role, new Ui.Pick() {
             @Override
             public void pick(int n) {
                 role = n;
                 again();
             }
         });
-        String[] about = {"Часы, кнопки, полоски и выделения.", "Фон виджетов. Текст на нём сам станет светлым или тёмным.", "Дата в фигуре, заметка и мелкие детали."};
+        String[] about = {L.t("Часы, кнопки, полоски и выделения."), L.t("Фон виджетов. Текст на нём сам станет светлым или тёмным."), L.t("Дата в фигуре, заметка и мелкие детали.")};
         ui.hint(c, about[role]);
         editor(c, prefs);
 
         c = ui.card(body);
-        ui.section(c, "Прозрачность карточек");
+        ui.section(c, L.t("Прозрачность карточек"));
         final TextView value = ui.text(percent(Look.alpha(this)), 15, ui.p.primary, true);
         c.addView(value);
         SeekBar bar = new SeekBar(this);
@@ -296,7 +311,7 @@ public class MainActivity extends Activity {
         });
         c.addView(bar);
 
-        TextView reset = ui.button("Сбросить все цвета", false, new View.OnClickListener() {
+        TextView reset = ui.button(L.t("Сбросить все цвета"), false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 prefs.edit().remove("source").remove("mode").remove("accent").remove("cards").remove("extra").remove("alpha").apply();
@@ -319,7 +334,7 @@ public class MainActivity extends Activity {
         boolean auto = role == 0 ? Look.source(this) != Look.CUSTOM : prefs.getInt(role == 1 ? "cards" : "extra", 0) == 0;
         if (role > 0) {
             LinearLayout r = ui.column();
-            ui.chips(r, new String[]{"Автоматически", "Свой цвет"}, auto ? 0 : 1, new Ui.Pick() {
+            ui.chips(r, new String[]{L.t("Автоматически"), L.t("Свой цвет")}, auto ? 0 : 1, new Ui.Pick() {
                 @Override
                 public void pick(int n) { set(role == 1 ? "cards" : "extra", n == 0 ? 0 : current() | 0xFF000000); }
             });
@@ -336,7 +351,7 @@ public class MainActivity extends Activity {
                 dot.setBackground(ui.shape(color, current() == color ? 14 : 24));
                 cell.addView(dot, new FrameLayout.LayoutParams(ui.px(42), ui.px(42), Gravity.CENTER));
                 if (current() == color) cell.addView(new Ui.IconView(this, Icons.DONE, 0xFFFFFFFF), new FrameLayout.LayoutParams(ui.px(24), ui.px(24), Gravity.CENTER));
-                cell.setContentDescription("Цвет " + hex(color));
+                cell.setContentDescription(L.t("Цвет ") + hex(color));
                 cell.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -386,7 +401,7 @@ public class MainActivity extends Activity {
                 handler.postDelayed(late, 400);
             }
         });
-        TextView label = ui.text("Код цвета (HEX)", 14, ui.p.text2, false);
+        TextView label = ui.text(L.t("Код цвета (HEX)"), 14, ui.p.text2, false);
         c.addView(label, Ui.gap(ui.px(14)));
         c.addView(hex, Ui.gap(ui.px(6)));
     }
@@ -413,6 +428,11 @@ public class MainActivity extends Activity {
         e.apply();
     }
 
+    private void language(int lang) {
+        L.choose(this, lang);
+        changed();
+    }
+
     private void set(String key, int value) {
         Look.prefs(this).edit().putInt(key, value).apply();
         changed();
@@ -432,7 +452,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 3; i++) {
             Data d = Load.data(this, kinds[i], 0);
             if (kinds[i] == Kind.TODO) {
-                d.todo = new String[]{"Обои", "Виджеты", "Иконки", "Готово"};
+                d.todo = new String[]{L.t("Обои"), L.t("Виджеты"), L.t("Иконки"), L.t("Готово")};
                 d.done = new boolean[]{true, true, false, false};
             }
             c.save();

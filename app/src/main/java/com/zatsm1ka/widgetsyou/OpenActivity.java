@@ -44,7 +44,7 @@ public class OpenActivity extends Activity {
                 // no such screen on this phone, try the next one
             }
         }
-        if (!opened) Toast.makeText(this, "На телефоне нет подходящего приложения", Toast.LENGTH_SHORT).show();
+        if (!opened) Toast.makeText(this, L.t("На телефоне нет подходящего приложения"), Toast.LENGTH_SHORT).show();
         finish();
     }
 }

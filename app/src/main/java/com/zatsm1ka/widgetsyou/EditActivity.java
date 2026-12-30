@@ -73,7 +73,8 @@ public class EditActivity extends Activity {
             case Kind.TODO: todo(); break;
             case Kind.COUNTDOWN: countdown(); break;
             case Kind.WORLD: world(); break;
-            case Kind.WEATHER: case Kind.FORECAST: weather(); break;
+            case Kind.WEATHER: case Kind.FORECAST: case Kind.SUN: weather(); break;
+            case Kind.COUNTER: counter(); break;
             case Kind.PHOTO: photo(); break;
             case Kind.PLAYER: player(); break;
             default: finish(); return;
@@ -81,7 +82,7 @@ public class EditActivity extends Activity {
         setContentView(outer[0]);
     }
 
-    private void save(View.OnClickListener click) { body.addView(ui.button("Сохранить", true, click), Ui.gap(ui.px(18))); }
+    private void save(View.OnClickListener click) { body.addView(ui.button(L.t("Сохранить"), true, click), Ui.gap(ui.px(18))); }
 
     private void done() {
         Widgets.updateOne(this, kind, id);
@@ -89,14 +90,14 @@ public class EditActivity extends Activity {
     }
 
     private void note() {
-        body.addView(ui.title("Заметка"));
-        final EditText e = ui.field("Что записать?", prefs.getString("note_" + id, ""), 6);
+        body.addView(ui.title(L.t("Заметка")));
+        final EditText e = ui.field(L.t("Что записать?"), prefs.getString("note_" + id, ""), 6);
         body.addView(e, Ui.gap(ui.px(8)));
         save(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 String s = e.getText().toString().trim();
-                String date = s.length() == 0 ? "" : new SimpleDateFormat("d MMMM", Load.RU).format(new Date());
+                String date = s.length() == 0 ? "" : new SimpleDateFormat("d MMMM", L.locale()).format(new Date());
                 prefs.edit().putString("note_" + id, s).putString("noteDate_" + id, date).apply();
                 done();
             }
@@ -104,15 +105,15 @@ public class EditActivity extends Activity {
     }
 
     private void todo() {
-        body.addView(ui.title("Список дел"));
+        body.addView(ui.title(L.t("Список дел")));
         final Data d = new Data();
         Load.todo(prefs, d, id);
         StringBuilder b = new StringBuilder();
         for (String s : d.todo) b.append(b.length() == 0 ? "" : "\n").append(s);
-        final EditText e = ui.field("Молоко\nПозвонить маме", b.toString(), 6);
+        final EditText e = ui.field(L.t("Молоко\nПозвонить маме"), b.toString(), 6);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         body.addView(e, Ui.gap(ui.px(8)));
-        TextView t = ui.text("Каждое дело с новой строки. На виджете видно первые четыре, нажми на дело, чтобы отметить его.", 14, ui.onPage(), false);
+        TextView t = ui.text(L.t("Каждое дело с новой строки. На виджете видно первые четыре, нажми на дело, чтобы отметить его."), 14, ui.onPage(), false);
         t.setPadding(ui.px(4), ui.px(10), ui.px(4), 0);
         body.addView(t);
         save(new View.OnClickListener() {
@@ -132,8 +133,8 @@ public class EditActivity extends Activity {
     }
 
     private void countdown() {
-        body.addView(ui.title("Обратный отсчёт"));
-        final EditText e = ui.field("до отпуска", prefs.getString("event_" + id, "до Нового года"), 1);
+        body.addView(ui.title(L.t("Обратный отсчёт")));
+        final EditText e = ui.field(L.t("до отпуска"), prefs.getString("event_" + id, L.t("до Нового года")), 1);
         body.addView(e, Ui.gap(ui.px(8)));
         int packed = prefs.getInt("date_" + id, 0);
         if (packed == 0) packed = (new GregorianCalendar().get(Calendar.YEAR) + 1) * 10000 + 1;
@@ -153,14 +154,62 @@ public class EditActivity extends Activity {
         });
     }
 
+    private void counter() {
+        body.addView(ui.title(L.t("Счётчик")));
+        final EditText name = ui.field(L.t("Название"), prefs.getString("countTitle_" + id, ""), 1);
+        name.setHint(L.t("Стаканы воды"));
+        body.addView(name, Ui.gap(ui.px(8)));
+        final EditText goal = ui.field(L.t("Цель на день"), String.valueOf(prefs.getInt("countGoal_" + id, 8)), 1);
+        goal.setInputType(InputType.TYPE_CLASS_NUMBER);
+        TextView gl = ui.text(L.t("Цель на день") + " (0 — " + L.t("Без цели").toLowerCase(L.locale()) + ")", 14, ui.onPage(), false);
+        gl.setPadding(ui.px(4), ui.px(14), ui.px(4), ui.px(6));
+        body.addView(gl);
+        body.addView(goal);
+        final boolean[] daily = {prefs.getBoolean("countDaily_" + id, true)};
+        LinearLayout c = ui.card(body);
+        ui.section(c, L.t("Каждый день с нуля"));
+        ui.chips(c, new String[]{L.t("Да"), L.t("Нет")}, daily[0] ? 0 : 1, new Ui.Pick() {
+            @Override
+            public void pick(int n) {
+                daily[0] = n == 0;
+                // the page is drawn again: what was typed is kept
+                prefs.edit().putBoolean("countDaily_" + id, daily[0]).putString("countTitle_" + id, name.getText().toString().trim()).apply();
+                show();
+            }
+        });
+        TextView t = ui.text(L.t("Нажми на виджет, чтобы прибавить один. На карандаш, чтобы изменить или сбросить."), 14, ui.onPage(), false);
+        t.setPadding(ui.px(4), ui.px(10), ui.px(4), 0);
+        body.addView(t);
+        save(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int g;
+                try {
+                    g = Math.max(0, Math.min(9999, Integer.parseInt(goal.getText().toString().trim())));
+                } catch (NumberFormatException e) {
+                    g = 0;
+                }
+                prefs.edit().putString("countTitle_" + id, name.getText().toString().trim()).putInt("countGoal_" + id, g).apply();
+                done();
+            }
+        });
+        body.addView(ui.button(L.t("Сбросить до нуля"), false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putInt("count_" + id, 0).putInt("countDay_" + id, Widgets.today()).apply();
+                done();
+            }
+        }), Ui.gap(ui.px(10)));
+    }
+
     private void world() {
-        body.addView(ui.title("Мировое время"));
+        body.addView(ui.title(L.t("Мировое время")));
         for (int i = 0; i < 3; i++) {
             final int row = i;
-            body.addView(ui.button(Cities.NAMES[Cities.row(this, id, i)], i == 0, new View.OnClickListener() {
+            body.addView(ui.button(Cities.name(Cities.row(this, id, i)), i == 0, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    new AlertDialog.Builder(EditActivity.this).setItems(Cities.NAMES, new DialogInterface.OnClickListener() {
+                    new AlertDialog.Builder(EditActivity.this).setItems(Cities.names(), new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int n) {
                             prefs.edit().putInt("zone" + row + "_" + id, n).apply();
@@ -171,7 +220,7 @@ public class EditActivity extends Activity {
                 }
             }), Ui.gap(ui.px(10)));
         }
-        TextView t = ui.text("Нажми на город, чтобы заменить его.", 14, ui.onPage(), false);
+        TextView t = ui.text(L.t("Нажми на город, чтобы заменить его."), 14, ui.onPage(), false);
         t.setPadding(ui.px(4), ui.px(12), ui.px(4), 0);
         body.addView(t);
     }
@@ -179,12 +228,12 @@ public class EditActivity extends Activity {
     // --- Weather
 
     private void weather() {
-        body.addView(ui.title("Город для погоды"));
-        final EditText e = ui.field("Название города", "", 1);
+        body.addView(ui.title(L.t("Город для погоды")));
+        final EditText e = ui.field(L.t("Название города"), "", 1);
         e.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         body.addView(e, Ui.gap(ui.px(8)));
         final LinearLayout found = ui.column();
-        final TextView find = ui.button("Найти", true, new View.OnClickListener() {
+        final TextView find = ui.button(L.t("Найти"), true, new View.OnClickListener() {
             @Override
             public void onClick(View v) { search(e.getText().toString().trim(), found); }
         });
@@ -197,7 +246,7 @@ public class EditActivity extends Activity {
         });
         body.addView(find, Ui.gap(ui.px(12)));
         body.addView(found);
-        TextView t = ui.text("Геолокация не нужна: отправляются только координаты выбранного города. Погода обновляется раз в час, по нажатию на виджет — сразу.", 14, ui.onPage(), false);
+        TextView t = ui.text(L.t("Геолокация не нужна: отправляются только координаты выбранного города. Погода обновляется раз в час, по нажатию на виджет — сразу."), 14, ui.onPage(), false);
         t.setPadding(ui.px(4), ui.px(16), ui.px(4), 0);
         body.addView(t);
     }
@@ -211,13 +260,13 @@ public class EditActivity extends Activity {
 
     private void search(final String name, final LinearLayout found) {
         if (name.length() < 2) return;
-        message(found, "Ищу…");
+        message(found, L.t("Ищу…"));
         new Thread(new Runnable() {
             @Override
             public void run() {
                 JSONArray a = null;
                 try {
-                    String s = WeatherJob.get("https://geocoding-api.open-meteo.com/v1/search?count=6&language=ru&name=" + URLEncoder.encode(name, "UTF-8"));
+                    String s = WeatherJob.get("https://geocoding-api.open-meteo.com/v1/search?count=6&language=" + L.code() + "&name=" + URLEncoder.encode(name, "UTF-8"));
                     a = new JSONObject(s).optJSONArray("results");
                     if (a == null) a = new JSONArray();
                 } catch (Exception ignored) {
@@ -236,7 +285,7 @@ public class EditActivity extends Activity {
 
     private void results(JSONArray a, LinearLayout found) {
         if (a == null || a.length() == 0) {
-            message(found, a == null ? "Нет связи. Проверь интернет и попробуй ещё раз." : "Ничего не нашлось. Проверь название.");
+            message(found, a == null ? L.t("Нет связи. Проверь интернет и попробуй ещё раз.") : L.t("Ничего не нашлось. Проверь название."));
             return;
         }
         found.removeAllViews();
@@ -253,7 +302,7 @@ public class EditActivity extends Activity {
                     prefs.edit().putString("city", city).putString("place", place).remove("weather").remove("weatherFailed").apply();
                     WeatherJob.now(EditActivity.this);
                     WeatherJob.schedule(EditActivity.this);
-                    Widgets.update(EditActivity.this, Kind.WEATHER, Kind.FORECAST);
+                    Widgets.update(EditActivity.this, Kind.WEATHER, Kind.FORECAST, Kind.SUN);
                     finish();
                 }
             }), Ui.gap(ui.px(10)));
@@ -263,20 +312,20 @@ public class EditActivity extends Activity {
     // --- Photo
 
     private void photo() {
-        body.addView(ui.title("Фото в фигуре"));
-        body.addView(ui.button(Load.photo(this, id).exists() ? "Заменить фото" : "Выбрать фото", true, new View.OnClickListener() {
+        body.addView(ui.title(L.t("Фото в фигуре")));
+        body.addView(ui.button(Load.photo(this, id).exists() ? L.t("Заменить фото") : L.t("Выбрать фото"), true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1);
                 } catch (RuntimeException e) {
-                    toast("На телефоне нет приложения для выбора фото");
+                    toast(L.t("На телефоне нет приложения для выбора фото"));
                 }
             }
         }), Ui.gap(ui.px(8)));
         LinearLayout c = ui.card(body);
-        ui.section(c, "Фигура");
-        ui.chips(c, new String[]{"Печенька", "Капля", "Круг", "Карточка"}, prefs.getInt("shape_" + id, 0), new Ui.Pick() {
+        ui.section(c, L.t("Фигура"));
+        ui.chips(c, new String[]{L.t("Печенька"), L.t("Капля"), L.t("Круг"), L.t("Карточка")}, prefs.getInt("shape_" + id, 0), new Ui.Pick() {
             @Override
             public void pick(int n) {
                 prefs.edit().putInt("shape_" + id, n).apply();
@@ -284,7 +333,7 @@ public class EditActivity extends Activity {
                 show();
             }
         });
-        body.addView(ui.button("Готово", false, new View.OnClickListener() {
+        body.addView(ui.button(L.t("Готово"), false, new View.OnClickListener() {
             @Override
             public void onClick(View v) { finish(); }
         }), Ui.gap(ui.px(18)));
@@ -302,7 +351,7 @@ public class EditActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (!ok) toast("Не получилось открыть это фото");
+                        if (!ok) toast(L.t("Не получилось открыть это фото"));
                         Widgets.updateOne(EditActivity.this, kind, id);
                         if (!isFinishing()) show();
                     }
@@ -351,12 +400,12 @@ public class EditActivity extends Activity {
 
     private void player() {
         boolean on = MediaService.allowed(this);
-        body.addView(ui.title("Плеер"));
+        body.addView(ui.title(L.t("Плеер")));
         LinearLayout c = ui.card(body);
-        ui.section(c, on ? "Доступ есть" : "Нужен доступ к уведомлениям");
-        ui.hint(c, on ? "Включи музыку, и она появится на виджете."
-                : "Android показывает играющую песню только приложениям с этим доступом. Сами уведомления WidgetsYou не читает и никуда не отправляет.\n\nЕсли переключатель серый: Настройки → Приложения → WidgetsYou → три точки → «Разрешить ограниченные настройки».");
-        body.addView(ui.button(on ? "Готово" : "Открыть настройки доступа", true, new View.OnClickListener() {
+        ui.section(c, on ? L.t("Доступ есть") : L.t("Нужен доступ к уведомлениям"));
+        ui.hint(c, on ? L.t("Включи музыку, и она появится на виджете.")
+                : L.t("Android показывает играющую песню только приложениям с этим доступом. Сами уведомления WidgetsYou не читает и никуда не отправляет.\n\nЕсли переключатель серый: Настройки → Приложения → WidgetsYou → три точки → «Разрешить ограниченные настройки»."));
+        body.addView(ui.button(on ? L.t("Готово") : L.t("Открыть настройки доступа"), true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (MediaService.allowed(EditActivity.this)) {
@@ -366,7 +415,7 @@ public class EditActivity extends Activity {
                 try {
                     startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                 } catch (RuntimeException e) {
-                    toast("Прошивка не даёт открыть эти настройки");
+                    toast(L.t("Прошивка не даёт открыть эти настройки"));
                 }
             }
         }), Ui.gap(ui.px(18)));

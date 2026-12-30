@@ -58,8 +58,8 @@ final class Art {
             case Kind.YEAR: year(alpha); break;
             case Kind.RING: ring(alpha); break;
             case Kind.WAVE: wave(alpha); break;
-            case Kind.STORAGE: bar(alpha, Icons.FOLDER, "Память", d.storageText, d.storage, p.primaryC, p.onPrimaryC); break;
-            case Kind.RAM: bar(alpha, Icons.MEMORY, "Оперативка", d.ramText, d.ram, p.third, p.onThird); break;
+            case Kind.STORAGE: bar(alpha, Icons.FOLDER, L.t("Память"), d.storageText, d.storage, p.primaryC, p.onPrimaryC); break;
+            case Kind.RAM: bar(alpha, Icons.MEMORY, L.t("Оперативка"), d.ramText, d.ram, p.third, p.onThird); break;
             case Kind.TOGGLES: toggles(alpha); break;
             case Kind.WEATHER: weather(alpha); break;
             case Kind.FORECAST: forecast(alpha); break;
@@ -68,6 +68,8 @@ final class Art {
             case Kind.TODO: todo(alpha); break;
             case Kind.SEARCH: search(alpha); break;
             case Kind.PHOTO: photo(); break;
+            case Kind.SUN: sun(alpha); break;
+            case Kind.COUNTER: counter(alpha); break;
             default: break;
         }
     }
@@ -106,22 +108,19 @@ final class Art {
     private void countdown(int alpha) {
         card(p.primary, alpha);
         icon(Icons.PARTY, 38, 38, 82, p.onPrimary);
-        String big = d.daysLeft == 0 ? "Сегодня" : d.daysLeft < 0 ? "Прошло" : d.daysLeft + " " + days(d.daysLeft);
+        String big = d.daysLeft == 0 ? L.t("Сегодня") : d.daysLeft < 0 ? L.t("Прошло") : d.daysLeft + " " + days(d.daysLeft);
         text(big, 38, h - 132, 112, p.onPrimary, BOLD, -1, w - 70);
         text(d.event, 40, h - 52, 34, fade(p.onPrimary, 220), MEDIUM, -1, w - 76);
     }
 
-    static String days(int n) {
-        int a = Math.abs(n) % 100, b = a % 10;
-        return a > 10 && a < 20 ? "дней" : b == 1 ? "день" : b > 1 && b < 5 ? "дня" : "дней";
-    }
+    static String days(int n) { return L.days(n); }
 
     private void year(int alpha) {
         card(p.card, alpha);
         int percent = Math.min(100, d.dayOfYear * 100 / d.daysInYear);
         float y = h / 2;
         text(String.valueOf(d.year), 46, y - 46, 42, p.text, BOLD, -1, w / 3);
-        text("прошло " + percent + "%", w - 46, y - 46, 42, p.primary, BOLD, 1, w / 2);
+        text(L.t("прошло ") + percent + "%", w - 46, y - 46, 42, p.primary, BOLD, 1, w / 2);
         int n = 24, on = Math.round(percent * n / 100f);
         if (percent < 100) on = Math.min(on, n - 1);
         float step = (w - 92 - 24) / (n - 1);
@@ -216,7 +215,7 @@ final class Art {
         icon(sky(d.code, d.night), x - 44, y - 44, 88, p.onPrimary);
         float left = x + r + 28;
         if (!d.hasWeather) {
-            text(d.city.length() == 0 ? "Выбери город" : d.city, left, y - 24, 44, p.text, BOLD, -1, w - left - 36);
+            text(d.city.length() == 0 ? L.t("Выбери город") : d.city, left, y - 24, 44, p.text, BOLD, -1, w - left - 36);
             text(d.weatherNote, left, y + 32, 33, p.text2, MEDIUM, -1, w - left - 36);
             return;
         }
@@ -231,7 +230,7 @@ final class Art {
         card(p.card, alpha);
         if (!d.hasWeather) {
             icon(Icons.SUN_CLOUD, w / 2 - 60, h / 2 - 120, 120, p.primary);
-            text(d.city.length() == 0 ? "Выбери город" : d.city, w / 2, h / 2 + 36, 46, p.text, BOLD, 0, w - 80);
+            text(d.city.length() == 0 ? L.t("Выбери город") : d.city, w / 2, h / 2 + 36, 46, p.text, BOLD, 0, w - 80);
             text(d.weatherNote, w / 2, h / 2 + 92, 34, p.text2, MEDIUM, 0, w - 80);
             return;
         }
@@ -248,6 +247,55 @@ final class Art {
         }
     }
 
+    static String clock(int minutes) {
+        int m = ((minutes % 1440) + 1440) % 1440;
+        return m / 60 + ":" + (m % 60 < 10 ? "0" : "") + m % 60;
+    }
+
+    /** The sun on its path from sunrise to sunset; under the horizon at night. */
+    private void sun(int alpha) {
+        card(p.card, alpha);
+        if (!d.hasWeather || d.sunrise < 0 || d.sunset <= d.sunrise) {
+            icon(Icons.SUN, w / 2 - 60, h / 2 - 130, 120, p.primary);
+            text(d.city.length() == 0 ? L.t("Выбери город") : d.city, w / 2, h / 2 + 30, 44, p.text, BOLD, 0, w - 70);
+            text(d.weatherNote, w / 2, h / 2 + 86, 32, p.text2, MEDIUM, 0, w - 70);
+            return;
+        }
+        float cx = w / 2, base = h * .58f, r = Math.min(w * .38f, base - 70);
+        float t = (d.sunNow - d.sunrise) / (float) (d.sunset - d.sunrise);
+        boolean day = t >= 0 && t <= 1;
+        // the path and the part already gone
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(14);
+        paint.setColor(p.second);
+        rect.set(cx - r, base - r, cx + r, base + r);
+        c.drawArc(rect, 180, 180, false, paint);
+        if (day && t > 0) {
+            paint.setColor(p.primary);
+            c.drawArc(rect, 180, 180 * t, false, paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
+        round(28, base - 3, w - 56, 6, 3, p.card2);
+        float a = (float) Math.PI * (1 - Math.max(0, Math.min(1, t)));
+        float sx = cx + r * (float) Math.cos(a), sy = base - r * (float) Math.sin(a);
+        if (day) {
+            circle(sx, sy, 40, p.primary);
+            icon(Icons.SUN, sx - 26, sy - 26, 52, p.onPrimary);
+        } else {
+            circle(cx, base - r * .45f, 40, p.second);
+            icon(Icons.MOON, cx - 26, base - r * .45f - 26, 52, p.onSecond);
+        }
+        text(d.city, 36, 46, 32, p.text2, MEDIUM, -1, w * .34f);
+        int len = d.sunset - d.sunrise;
+        String length = len / 60 + L.t(" ч") + " " + len % 60 + L.t(" мин");
+        text(clock(d.sunrise), 36, h - 98, 52, p.text, BOLD, -1, w / 2 - 40);
+        text(L.t("Восход"), 38, h - 50, 30, p.text2, MEDIUM, -1, w / 2 - 40);
+        text(clock(d.sunset), w - 36, h - 98, 52, p.text, BOLD, 1, w / 2 - 40);
+        text(L.t("Закат"), w - 38, h - 50, 30, p.text2, MEDIUM, 1, w / 2 - 40);
+        text(length, w / 2, base + 34, 28, p.text2, MEDIUM, 0, w / 2);
+    }
+
     static String degree(int t) { return (t < 0 ? "−" + -t : String.valueOf(t)) + "°"; }
 
     /** WMO weather codes, as Open-Meteo sends them. */
@@ -262,14 +310,14 @@ final class Art {
     }
 
     static String sky(int code) {
-        if (code == 0) return "Ясно";
-        if (code <= 2) return "Облачно";
-        if (code == 3) return "Пасмурно";
-        if (code <= 48) return "Туман";
-        if (code >= 95) return "Гроза";
-        if (code >= 71 && code <= 77 || code == 85 || code == 86) return "Снег";
-        if (code <= 57) return "Морось";
-        return code >= 80 ? "Ливень" : "Дождь";
+        if (code == 0) return L.t("Ясно");
+        if (code <= 2) return L.t("Облачно");
+        if (code == 3) return L.t("Пасмурно");
+        if (code <= 48) return L.t("Туман");
+        if (code >= 95) return L.t("Гроза");
+        if (code >= 71 && code <= 77 || code == 85 || code == 86) return L.t("Снег");
+        if (code <= 57) return L.t("Морось");
+        return code >= 80 ? L.t("Ливень") : L.t("Дождь");
     }
 
     // --- Every day
@@ -316,10 +364,26 @@ final class Art {
         }
     }
 
+    private void counter(int alpha) {
+        card(p.card, alpha);
+        boolean reached = d.goal > 0 && d.count >= d.goal;
+        text(d.counterTitle, 36, 50, 34, p.text, BOLD, -1, w - 130);
+        icon(Icons.EDIT, w - 84, 22, 52, p.text2);
+        float x = w / 2, y = h * .5f, rr = Math.min(w, h) * .25f;
+        cookie(x, y, rr, 9, .08f, 0, reached ? p.primary : p.primaryC);
+        text(String.valueOf(d.count), x, y, d.count > 999 ? 74 : d.count > 99 ? 92 : 112, reached ? p.onPrimary : p.onPrimaryC, BOLD, 0, rr * 1.7f);
+        if (d.goal > 0) {
+            float bw = w - 72, bh = 18, by = h - 70;
+            round(36, by, bw, bh, bh / 2, p.second);
+            round(36, by, Math.max(bh, bw * Math.min(1, d.count / (float) d.goal)), bh, bh / 2, p.primary);
+            text(reached ? L.t("Цель выполнена") : d.count + L.t(" из ") + d.goal, x, by - 30, 30, reached ? p.primary : p.text2, reached ? BOLD : MEDIUM, 0, w - 72);
+        }
+    }
+
     private void note(int alpha) {
         card(p.third, alpha);
         boolean empty = d.note.trim().length() == 0;
-        String s = empty ? "Нажми, чтобы записать" : d.note.trim();
+        String s = empty ? L.t("Нажми, чтобы записать") : d.note.trim();
         float size = s.length() > 90 ? 32 : s.length() > 45 ? 37 : 44, line = size * 1.28f;
         int max = (int) ((h - 130) / line);
         lines(s, 36, 36 + line / 2, size, line, max, empty ? fade(p.onThird, 190) : p.onThird, w - 72);
@@ -358,9 +422,9 @@ final class Art {
         float rh = (h - 28) / 5, x = 34;
         int done = 0;
         for (boolean b : d.done) if (b) done++;
-        text("Дела", x, 14 + rh / 2, 41, p.text, BOLD, -1, w / 2);
-        if (d.todo.length > 0) text(done + " из " + d.todo.length, w - x, 14 + rh / 2, 32, p.primary, BOLD, 1, w / 3);
-        if (d.todo.length == 0) text("Нажми, чтобы добавить", x, 14 + rh * 1.5f, 32, p.text2, MEDIUM, -1, w - 2 * x);
+        text(L.t("Дела"), x, 14 + rh / 2, 41, p.text, BOLD, -1, w / 2);
+        if (d.todo.length > 0) text(done + L.t(" из ") + d.todo.length, w - x, 14 + rh / 2, 32, p.primary, BOLD, 1, w / 3);
+        if (d.todo.length == 0) text(L.t("Нажми, чтобы добавить"), x, 14 + rh * 1.5f, 32, p.text2, MEDIUM, -1, w - 2 * x);
         for (int i = 0; i < Math.min(4, d.todo.length); i++) {
             float y = 14 + rh * (i + 1.5f);
             icon(d.done[i] ? Icons.CHECK : Icons.CIRCLE, x - 4, y - 25, 50, d.done[i] ? fade(p.primary, 170) : p.primary);
@@ -374,7 +438,7 @@ final class Art {
         float b = h, gap = 14;
         round(0, 0, w - b - gap, h, h / 2, fade(p.card, alpha));
         icon(Icons.SEARCH, 42, h / 2 - 33, 66, p.primary);
-        text("Поиск", 132, h / 2, 42, p.text2, MEDIUM, -1, w - b - 180);
+        text(L.t("Поиск"), 132, h / 2, 42, p.text2, MEDIUM, -1, w - b - 180);
         round(w - b, 0, b, h, h * .32f, p.primary);
         icon(Icons.MIC, w - b / 2 - 35, h / 2 - 35, 70, p.onPrimary);
     }
@@ -405,7 +469,7 @@ final class Art {
         paint.setColor(p.primaryC);
         c.drawPath(q, paint);
         icon(Icons.IMAGE, x - 60, y - 88, 120, p.onPrimaryC);
-        text("Выбери фото", x, y + 70, 36, p.onPrimaryC, BOLD, 0, s * .7f);
+        text(L.t("Выбери фото"), x, y + 70, 36, p.onPrimaryC, BOLD, 0, s * .7f);
     }
 
     // --- Tools
