@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
@@ -16,6 +17,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.KeyEvent;
 import android.service.notification.NotificationListenerService;
 
 import java.util.List;
@@ -132,8 +134,49 @@ public class MediaService extends NotificationListenerService {
     }
 
     private boolean playing() {
-        PlaybackState s = player == null ? null : player.getPlaybackState();
-        return s != null && s.getState() == PlaybackState.STATE_PLAYING;
+        return active(player);
+    }
+
+    /** Loading the next song or seeking is playing too: such a player has to be paused, not started. */
+    private static boolean active(MediaController p) {
+        PlaybackState s = p == null ? null : p.getPlaybackState();
+        if (s == null) return false;
+        switch (s.getState()) {
+            case PlaybackState.STATE_PLAYING:
+            case PlaybackState.STATE_BUFFERING:
+            case PlaybackState.STATE_CONNECTING:
+            case PlaybackState.STATE_FAST_FORWARDING:
+            case PlaybackState.STATE_REWINDING:
+            case PlaybackState.STATE_SKIPPING_TO_NEXT:
+            case PlaybackState.STATE_SKIPPING_TO_PREVIOUS:
+            case PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** The service is not always connected: after the phone unloaded the app, a tap comes first. */
+    private static MediaController find(Context c) {
+        try {
+            MediaSessionManager sm = (MediaSessionManager) c.getSystemService(MEDIA_SESSION_SERVICE);
+            MediaController first = null;
+            for (MediaController m : sm.getActiveSessions(new ComponentName(c, MediaService.class))) {
+                if (first == null) first = m;
+                if (active(m)) return m;
+            }
+            return first;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static void button(MediaController p, int code) {
+        try {
+            p.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+            p.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+        } catch (RuntimeException ignored) {
+        }
     }
 
     static PendingIntent open() {
@@ -143,12 +186,42 @@ public class MediaService extends NotificationListenerService {
 
     static void press(Context c, int action) {
         MediaService m = running;
-        if (m == null || m.player == null) return;
-        MediaController.TransportControls t = m.player.getTransportControls();
-        if (action == Actions.PREV) t.skipToPrevious();
-        else if (action == Actions.NEXT) t.skipToNext();
-        else if (m.playing()) t.pause();
+        MediaController p = m != null && m.player != null ? m.player : find(c);
+        if (m == null && android.os.Build.VERSION.SDK_INT >= 24) {
+            try {
+                requestRebind(new ComponentName(c, MediaService.class));
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (p == null) {
+            // no player is visible to us: the button goes to whoever plays sound now
+            int code = action == Actions.PREV ? KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    : action == Actions.NEXT ? KeyEvent.KEYCODE_MEDIA_NEXT : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+            AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+            a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+            return;
+        }
+        MediaController.TransportControls t = p.getTransportControls();
+        if (action == Actions.PREV) {
+            t.skipToPrevious();
+            return;
+        }
+        if (action == Actions.NEXT) {
+            t.skipToNext();
+            return;
+        }
+        final boolean was = active(p);
+        if (was) t.pause();
         else t.play();
+        // Some players ignore these commands from other apps but obey their own media button
+        final MediaController same = p;
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (active(same) == was) button(same, was ? KeyEvent.KEYCODE_MEDIA_PAUSE : KeyEvent.KEYCODE_MEDIA_PLAY);
+            }
+        }, 700);
     }
 
     static void fill(Context c, Data d) {
