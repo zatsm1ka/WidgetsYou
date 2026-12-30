@@ -35,6 +35,29 @@ final class Pal {
         return p;
     }
 
+    /**
+     * For a widget without its card: white text over any wallpaper (a shadow under it keeps it readable),
+     * glassy white chips, a light main color with dark text on it.
+     */
+    Pal bare() {
+        Pal b = new Pal();
+        double[] a = Tone.lch(primary);
+        b.dark = true;
+        b.card = 0;
+        b.card2 = 0x38FFFFFF;
+        b.second = 0x38FFFFFF;
+        b.onSecond = 0xFFFFFFFF;
+        b.text = 0xFFFFFFFF;
+        b.text2 = 0xE6FFFFFF;
+        b.primary = Tone.of(Math.max(a[0], 84), Math.min(a[1], 46), a[2]);
+        b.onPrimary = Tone.of(16, Math.min(a[1], 40), a[2]);
+        b.primaryC = primaryC;
+        b.onPrimaryC = onPrimaryC;
+        b.third = third;
+        b.onThird = onThird;
+        return b;
+    }
+
     /** A card color picked by hand is used as it is; everything lying on it moves to a readable step. */
     void cards(int color) {
         double[] l = Tone.lch(color);

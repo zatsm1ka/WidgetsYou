@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -127,12 +128,31 @@ final class Widgets {
         return b;
     }
 
+    /** A soft dark shadow under everything drawn: white text stays readable on a light wallpaper too. */
+    static Bitmap shadow(Bitmap b, float r) {
+        Paint blur = new Paint();
+        blur.setMaskFilter(new BlurMaskFilter(Math.max(1, r), BlurMaskFilter.Blur.NORMAL));
+        int[] at = new int[2];
+        Bitmap a = b.extractAlpha(blur, at);
+        Bitmap out = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas k = new Canvas(out);
+        Paint dark = new Paint();
+        dark.setColor(0x70000000);
+        k.drawBitmap(a, at[0], at[1] + r * .2f, dark);
+        k.drawBitmap(b, 0, 0, null);
+        a.recycle();
+        b.recycle();
+        return out;
+    }
+
     static RemoteViews build(Context c, int kind, int id, int w, int h) {
-        Pal p = Look.pal(c);
-        int alpha = Look.alpha(c);
-        Bitmap b = picture(c, kind, w, h, p, Load.data(c, kind, id), alpha);
+        boolean bare = Look.bare(c, kind);
+        Pal p = bare ? Look.pal(c).bare() : Look.pal(c);
+        int alpha = bare ? 0 : Look.alpha(c);
         float s = Art.scale(kind, w, h);
-        RemoteViews v = new RemoteViews(c.getPackageName(), layout(kind, p));
+        Bitmap b = picture(c, kind, w, h, p, Load.data(c, kind, id), alpha);
+        if (bare) b = shadow(b, 9 * s);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout(kind, p, bare));
         v.setImageViewBitmap(R.id.img, b);
         switch (kind) {
             case Kind.DIGITAL: digital(v, p, s); break;
@@ -166,12 +186,12 @@ final class Widgets {
         return v;
     }
 
-    private static int layout(int kind, Pal p) {
+    private static int layout(int kind, Pal p, boolean bare) {
         switch (kind) {
-            case Kind.DIGITAL: return R.layout.w_digital;
+            case Kind.DIGITAL: return bare ? R.layout.w_digital_bare : R.layout.w_digital;
             case Kind.COOKIE: return p.dark ? R.layout.w_analog_light : R.layout.w_analog;
-            case Kind.CLOCK_DATE: return R.layout.w_clock_date;
-            case Kind.WORLD: return R.layout.w_world;
+            case Kind.CLOCK_DATE: return bare ? R.layout.w_clock_date_bare : R.layout.w_clock_date;
+            case Kind.WORLD: return bare ? R.layout.w_world_bare : R.layout.w_world;
             case Kind.TODO: return R.layout.w_todo;
             case Kind.TOGGLES: return R.layout.w_toggles;
             case Kind.PLAYER: return R.layout.w_player;

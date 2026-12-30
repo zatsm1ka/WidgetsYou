@@ -311,6 +311,13 @@ public class MainActivity extends Activity {
         });
         c.addView(bar);
 
+        c = ui.card(body);
+        ui.section(c, L.t("Без фона"));
+        ui.hint(c, L.t("Текст ляжет прямо на обои, с лёгкой тенью. Выбери виджеты:"));
+        LinearLayout grid = ui.column();
+        c.addView(grid);
+        bare(grid);
+
         TextView reset = ui.button(L.t("Сбросить все цвета"), false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -320,6 +327,30 @@ public class MainActivity extends Activity {
             }
         });
         body.addView(reset, Ui.gap(ui.px(16)));
+    }
+
+    /** Two chips in a row, each switches the card of one kind of widget on or off. */
+    private void bare(final LinearLayout grid) {
+        grid.removeAllViews();
+        LinearLayout r = null;
+        for (int i = 0; i < Look.BARE.length; i++) {
+            final int kind = Look.BARE[i];
+            final boolean on = Look.bare(this, kind);
+            if (i % 2 == 0) {
+                r = ui.row();
+                grid.addView(r, Ui.gap(ui.px(i == 0 ? 4 : 8)));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            if (i % 2 == 1) lp.leftMargin = ui.px(8);
+            r.addView(ui.chip(L.t(Look.BARE_NAMES[i]), on, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Look.prefs(MainActivity.this).edit().putBoolean("bare_" + kind, !on).apply();
+                    bare(grid);
+                    Widgets.update(MainActivity.this, kind);
+                }
+            }), lp);
+        }
     }
 
     private static String percent(int alpha) { return 100 - alpha * 100 / 255 + "%"; }

@@ -41,6 +41,18 @@ final class Look {
     /** Opacity of the cards, 0..255. */
     static int alpha(Context c) { return prefs(c).getInt("alpha", 255); }
 
+    /** Widgets whose card may go away: text and small parts on a card, nothing shaped as the widget itself. */
+    static final int[] BARE = {Kind.DIGITAL, Kind.CLOCK_DATE, Kind.WORLD, Kind.MONTH, Kind.YEAR, Kind.STORAGE, Kind.RAM,
+            Kind.WEATHER, Kind.FORECAST, Kind.SUN, Kind.TODO, Kind.COUNTER};
+    static final String[] BARE_NAMES = {"Часы", "Часы с датой", "Мировое время", "Месяц", "Год", "Память", "Оперативка",
+            "Погода", "Прогноз", "Восход и закат", "Дела", "Счётчик"};
+
+    /** No card under this kind of widget: its text lies on the wallpaper. */
+    static boolean bare(Context c, int kind) {
+        for (int k : BARE) if (k == kind) return prefs(c).getBoolean("bare_" + kind, false);
+        return false;
+    }
+
     static int mode(Context c) { return prefs(c).getInt("mode", AUTO); }
 
     static boolean dark(Context c) {

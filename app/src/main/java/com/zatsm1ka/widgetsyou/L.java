@@ -171,6 +171,12 @@ final class L {
         put("Фон виджетов. Текст на нём сам станет светлым или тёмным.", "Widget background. Text on it turns light or dark by itself.", "Фон віджетів. Текст на ньому сам стане світлим або темним.");
         put("Дата в фигуре, заметка и мелкие детали.", "Date in a shape, note and small details.", "Дата у фігурі, нотатка й дрібні деталі.");
         put("Прозрачность карточек", "Card transparency", "Прозорість карток");
+        put("Без фона", "No background", "Без фону");
+        put("Текст ляжет прямо на обои, с лёгкой тенью. Выбери виджеты:", "Text lies right on the wallpaper, with a soft shadow. Pick the widgets:", "Текст ляже просто на шпалери, з легкою тінню. Вибери віджети:");
+        put("Часы", "Clock", "Годинник");
+        put("Месяц", "Month", "Місяць");
+        put("Год", "Year", "Рік");
+        put("Прогноз", "Forecast", "Прогноз");
         put("Сбросить все цвета", "Reset all colors", "Скинути всі кольори");
         put("Автоматически", "Automatic", "Автоматично");
         put("Свой цвет", "Custom color", "Свій колір");
