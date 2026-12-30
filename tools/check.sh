@@ -21,20 +21,23 @@ s = base64.b64encode(b.getvalue()).decode()
 for n in range(0, len(s), 3000): print('SHOT', sys.argv[1], s[n:n + 3000])
 PY
 }
+S=$($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x}
 # нажать на надпись
 press() {
   $A shell uiautomator dump /sdcard/u.xml >/dev/null; $A exec-out cat /sdcard/u.xml > u.xml
-  XY=$(python3 - "$1" <<'PY'
+  XY=$(python3 - "$1" "$W" <<'PY'
 import re, sys
 for t in re.findall(r'<node [^>]*>', open('u.xml', encoding='utf-8', errors='replace').read()):
     n = re.search(r' text="([^"]*)"', t)[1] or re.search(r'content-desc="([^"]*)"', t)[1]
     if re.fullmatch(sys.argv[1], n, re.I):
-        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t).groups()); print((a + c) // 2, (b + d) // 2); break
+        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t).groups())
+        # a page beside the visible one lies off the screen: skip it
+        if a < 0 or c > int(sys.argv[2]) or c <= a or d <= b: continue
+        print((a + c) // 2, (b + d) // 2); break
 PY
 )
   echo "нажимаю: $1 → $XY"; [ -n "$XY" ] && $A shell input tap $XY
 }
-S=$($A shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x}
 down() { $A shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 700; sleep 2; }
 
 $A shell am start -W -n $P/.MainActivity; sleep 5; shot list1
@@ -57,8 +60,8 @@ press "Add: Sunrise and sunset"; sleep 4; press "add automatically" || press "ad
 $A shell input keyevent 3; sleep 4; shot home
 # Без фона: три виджета на экране теряют карточку
 $A shell am start -W -n $P/.MainActivity; sleep 3; press "Colors"; sleep 3
-for n in 1 2 3 4 5 6 7; do down; press "Counter" && break; done; sleep 1
-press "Clock with date"; sleep 1; press "Sunrise and sunset"; sleep 2; shot bare_settings
+for n in 1 2 3 4 5 6 7 8; do down; press "Counter" && break; done; sleep 1
+press "Sunrise and sunset"; sleep 1; press "Clock with date"; sleep 2; shot bare_settings
 $A shell input keyevent 3; sleep 4; shot home_bare
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
 finish 0
