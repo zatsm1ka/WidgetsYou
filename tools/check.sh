@@ -38,6 +38,8 @@ PY
 )
   echo "нажимаю: $1 → $XY"; [ -n "$XY" ] && $A shell input tap $XY
 }
+# по самому краю: середину экрана занимает палитра, она забирает свайп себе
+edge() { $A shell input swipe $((W / 40)) $((H * 7 / 10)) $((W / 40)) $((H * 3 / 10)) 700; sleep 2; }
 down() { $A shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 700; sleep 2; }
 
 $A shell am start -W -n $P/.MainActivity; sleep 5; shot list1
@@ -60,7 +62,7 @@ press "Add: Sunrise and sunset"; sleep 4; press "add automatically" || press "ad
 $A shell input keyevent 3; sleep 4; shot home
 # Без фона: три виджета на экране теряют карточку
 $A shell am start -W -n $P/.MainActivity; sleep 3; press "Colors"; sleep 3
-for n in 1 2 3 4 5 6 7 8; do down; press "Counter" && break; done; sleep 1
+for n in 1 2 3 4 5 6 7 8; do edge; press "Counter" && break; done; sleep 1
 press "Sunrise and sunset"; sleep 1; press "Clock with date"; sleep 2; shot bare_settings
 $A shell input keyevent 3; sleep 4; shot home_bare
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
