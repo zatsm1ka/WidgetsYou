@@ -4,7 +4,6 @@ import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.graphics.Color;
 import android.os.Build;
 
@@ -19,7 +18,7 @@ final class Look {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("widgetsyou", Context.MODE_PRIVATE); }
 
-    static boolean hasSystem() { return Build.VERSION.SDK_INT >= 31 && systemId("system_accent1_500") != 0; }
+    static boolean hasSystem() { return Build.VERSION.SDK_INT >= 31; }
 
     static boolean hasWallpaper() { return Build.VERSION.SDK_INT >= 27; }
 
@@ -50,7 +49,7 @@ final class Look {
         boolean dark = dark(c);
         int source = source(c), cards = cards(c), extra = extra(c);
         if (source == SYSTEM) {
-            Pal p = system(dark, extra);
+            Pal p = system(c, dark, extra);
             if (cards != 0) p.cards(cards);
             return p;
         }
@@ -59,30 +58,29 @@ final class Look {
     }
 
     /** The palette Android 12+ makes from the wallpaper, or the one chosen in the ROM's own settings. */
-    private static Pal system(boolean dark, int extra) {
-        Pal p = Pal.of(sys("accent1_600"), 0, extra, dark);
-        p.primary = sys(dark ? "accent1_200" : "accent1_600");
-        p.onPrimary = sys(dark ? "accent1_800" : "accent1_0");
-        p.primaryC = sys(dark ? "accent1_700" : "accent1_100");
-        p.onPrimaryC = sys(dark ? "accent1_100" : "accent1_900");
-        p.second = sys(dark ? "accent2_700" : "accent2_100");
-        p.onSecond = sys(dark ? "accent2_100" : "accent2_900");
+    private static Pal system(Context c, boolean dark, int extra) {
+        Pal p = Pal.of(sys(c, "accent1_600"), 0, extra, dark);
+        p.primary = sys(c, dark ? "accent1_200" : "accent1_600");
+        p.onPrimary = sys(c, dark ? "accent1_800" : "accent1_0");
+        p.primaryC = sys(c, dark ? "accent1_700" : "accent1_100");
+        p.onPrimaryC = sys(c, dark ? "accent1_100" : "accent1_900");
+        p.second = sys(c, dark ? "accent2_700" : "accent2_100");
+        p.onSecond = sys(c, dark ? "accent2_100" : "accent2_900");
         if (extra == 0) {
-            p.third = sys(dark ? "accent3_700" : "accent3_100");
-            p.onThird = sys(dark ? "accent3_100" : "accent3_900");
+            p.third = sys(c, dark ? "accent3_700" : "accent3_100");
+            p.onThird = sys(c, dark ? "accent3_100" : "accent3_900");
         }
-        p.card = sys(dark ? "neutral1_800" : "neutral1_10");
-        p.card2 = sys(dark ? "neutral2_700" : "neutral2_100");
-        p.text = sys(dark ? "neutral1_100" : "neutral1_900");
-        p.text2 = sys(dark ? "neutral2_200" : "neutral2_700");
+        p.card = sys(c, dark ? "neutral1_800" : "neutral1_10");
+        p.card2 = sys(c, dark ? "neutral2_700" : "neutral2_100");
+        p.text = sys(c, dark ? "neutral1_100" : "neutral1_900");
+        p.text2 = sys(c, dark ? "neutral2_200" : "neutral2_700");
         return p;
     }
 
-    private static int systemId(String name) { return Resources.getSystem().getIdentifier(name, "color", "android"); }
-
-    private static int sys(String name) {
-        int id = systemId("system_" + name);
-        return id == 0 ? PRESETS[0] : Resources.getSystem().getColor(id, null);
+    /** The palette of the wallpaper is laid over the resources of the app; Resources.getSystem() never sees it. */
+    private static int sys(Context c, String name) {
+        int id = c.getResources().getIdentifier("system_" + name, "color", "android");
+        return id == 0 ? PRESETS[0] : c.getResources().getColor(id, null);
     }
 
     /** The most colorful of the three main wallpaper colors, Android 8.1+. No permission is needed for it. */

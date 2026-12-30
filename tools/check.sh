@@ -48,4 +48,14 @@ press "Добавить: Часы с датой"; sleep 4; shot pin
 press "add automatically" || press "add to home screen"; sleep 3
 $A shell input keyevent 3; sleep 4; shot home
 $A shell dumpsys appwidget | grep -A3 "$P" | grep -iE "provider=|views=" | head -6
+# цвета системы: палитра телефона меняется, приложение и виджет меняются вместе с ней
+if [ "$($A shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then
+  $A shell am force-stop $P;
+  $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; press "Цвета"; sleep 2; press "Система"; sleep 2; press "Как в системе"; sleep 2
+  for C in 00A040 E02020; do
+    $A shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"$C\",\"android.theme.customization.accent_color\":\"$C\",\"android.theme.customization.color_source\":\"preset\"}'"
+    sleep 12; echo "палитра $C: $($A shell cmd overlay lookup android android:color/system_accent1_600)"
+    $A shell input keyevent 3; sleep 3; shot "h$C"; $A shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; shot "a$C"
+  done
+fi
 finish 0
